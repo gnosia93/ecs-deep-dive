@@ -67,6 +67,7 @@ CDK 스택 구성 (`cdk/`)
 | 09 | [GameDay](labs/09-gameday/README.md) | AWS FIS 로 태스크 대량 종료, 중지 조건, 회복 시간 측정 | 30분 |
 | 10 | [최신 기능 총정리](labs/10-latest-features/README.md) | ECS Managed Instances, Express Mode, EBS 볼륨, 컨테이너 재시작 정책, AZ 리밸런싱 등 | 30분 |
 | 11 | [ISMS-P 매핑과 증적 자동화](labs/11-isms-p/README.md) | 항목별 "기존 심사 / 컨테이너에서 / 대체 통제 / 증적" 과 수집 스크립트 | 30분 |
+| - | [ISMS-P 대응표](docs/isms-p-mapping.md) | 인증기준 30개 항목별 기존 심사 / 컨테이너에서 / 대체 통제 / 증적 / 실측 결과 | 참고 |
 | - | [현장 사례](docs/case-studies.md) | ECS 를 대규모로 쓰는 회사들의 엔지니어링 블로그 정리 | 참고 |
 
 ## 빠른 시작
