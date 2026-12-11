@@ -25,20 +25,7 @@
 
 ## 아키텍처
 
-```
-                               ┌───────────────────────────────── VPC 10.40.0.0/16 (3 AZ, NAT 없음) ─────────────────────────────────┐
-Internet ──▶ ALB :80 (prod) ───┼─▶ TG blue ─┐                                                                                      │
-             ALB :8080 (test) ─┼─▶ TG green ┴─▶ api tasks (Fargate ARM64, distroless, RO rootfs, non-root, Exec OFF)              │
-                               │                    │  Service Connect (Envoy)                                                    │
-                               │                    ▼                                                                             │
-                               │               backend tasks (동일 하드닝, api SG 에서만 8080 허용)                               │
-                               │                                                                                                  │
-                               │   VPC Endpoints: ECR api/dkr · S3(gw) · Logs · Monitoring · STS · Secrets Manager · KMS · SSM*   │
-                               └──────────────────────────────────────────────────────────────────────────────────────────────────┘
- 공급망:   public.ecr.aws ─(pull through cache)─▶ ingest/* ─scan─▶ CodeBuild 승격기 ─▶ approved/* ─▶ 워크로드 실행 역할은 여기만 pull
- 탐지:     CloudTrail(무결성 검증, Object Lock) · EventBridge(Exec 시도/권한 상승 태스크 정의) · Config 규칙 · GuardDuty Runtime
- 배포:     ECS native Blue/Green(기본) | Canary | Linear | Rolling  +  PRE_SCALE_UP 이미지 게이트 · POST_TEST_TRAFFIC_SHIFT 스모크 테스트
-```
+![](https://github.com/gnosia93/ecs-deep-dive/blob/main/labs/images/ecs-deepdive.jpg)
 
 CDK 스택 구성 (`cdk/`)
 
