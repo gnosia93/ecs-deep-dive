@@ -1,0 +1,25 @@
+{
+  "family": "hardened-web",
+  "networkMode": "awsvpc",
+  "requiresCompatibilities": ["FARGATE"],
+  "cpu": "512",
+  "memory": "1024",
+  "runtimePlatform": { "cpuArchitecture": "ARM64", "operatingSystemFamily": "LINUX" },
+  "containerDefinitions": [
+    {
+      "name": "app",
+      "image": "111111111111.dkr.ecr.ap-northeast-2.amazonaws.com/ecsdd/app@sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "essential": true,
+      "user": "65532:65532",
+      "readonlyRootFilesystem": true,
+      "privileged": false,
+      "linuxParameters": { "initProcessEnabled": true, "capabilities": { "drop": ["ALL"] } },
+      "secrets": [{ "name": "DB_PASSWORD", "valueFrom": "arn:aws:secretsmanager:ap-northeast-2:111111111111:secret:db-AbCdEf" }],
+      "healthCheck": { "command": ["CMD", "/app", "-healthcheck"], "interval": 10, "timeout": 3, "retries": 3 },
+      "logConfiguration": { "logDriver": "awslogs", "options": { "awslogs-group": "/ecs/hardened-web", "awslogs-region": "ap-northeast-2", "awslogs-stream-prefix": "app", "mode": "non-blocking" } },
+      "mountPoints": [{ "sourceVolume": "tmp", "containerPath": "/tmp" }],
+      "versionConsistency": "enabled"
+    }
+  ],
+  "volumes": [{ "name": "tmp" }]
+}

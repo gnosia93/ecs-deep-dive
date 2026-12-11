@@ -1,0 +1,8 @@
+.DS_Store
+.venv/
+__pycache__/
+*.pyc
+labs/11-isms-p/evidence/
+app/app
+*.log
+.env

@@ -1,0 +1,17 @@
+{
+  "family": "legacy-web",
+  "networkMode": "bridge",
+  "containerDefinitions": [
+    {
+      "name": "web",
+      "image": "nginx:latest",
+      "essential": true,
+      "privileged": true,
+      "environment": [
+        { "name": "DB_PASSWORD", "value": "P@ssw0rd" },
+        { "name": "AWS_ACCESS_KEY_ID", "value": "AKIAIOSFODNN7EXAMPLE" }
+      ],
+      "portMappings": [{ "containerPort": 80, "hostPort": 80 }]
+    }
+  ]
+}

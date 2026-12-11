@@ -1,0 +1,46 @@
+{
+  "app": "npx ts-node --prefer-ts-exts bin/workshop.ts",
+  "watch": {
+    "include": [
+      "**"
+    ],
+    "exclude": [
+      "README.md",
+      "cdk*.json",
+      "**/*.d.ts",
+      "**/*.js",
+      "tsconfig.json",
+      "package*.json",
+      "node_modules",
+      "test"
+    ]
+  },
+  "context": {
+    "prefix": "ecsdd",
+    "natGateways": 0,
+    "imageTag": "v1",
+    "desiredCount": 3,
+    "minCapacity": 3,
+    "maxCapacity": 60,
+    "deploymentStrategy": "BLUE_GREEN",
+    "useSpot": false,
+    "useFireLens": false,
+    "enableServiceConnectTls": false,
+    "managedInstances": false,
+    "insecureDemo": false,
+    "enableRegistryScanning": true,
+    "enableManagedSigning": false,
+    "createConfigRecorder": false,
+    "enableGuardDuty": false,
+    "auditRetentionDays": 1,
+    "alertEmail": "",
+    "@aws-cdk/aws-ec2:restrictDefaultSecurityGroup": true,
+    "@aws-cdk/aws-ecs:reduceEc2FargateCloudWatchPermissions": true,
+    "@aws-cdk/aws-ecs:removeDefaultDeploymentAlarm": true,
+    "@aws-cdk/aws-ecs:removeEmptyLoadBalancers": true,
+    "@aws-cdk/aws-iam:minimizePolicies": true,
+    "@aws-cdk/aws-s3:createDefaultLoggingPolicy": true,
+    "@aws-cdk/aws-s3:serverAccessLogsUseBucketPolicy": true,
+    "@aws-cdk/core:defaultCrossStackReferences": "strong"
+  }
+}

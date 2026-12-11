@@ -1,0 +1,33 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "DenyEcsExecExceptBreakGlass",
+      "Effect": "Deny",
+      "Action": "ecs:ExecuteCommand",
+      "Resource": "*",
+      "Condition": {
+        "ArnNotLike": { "aws:PrincipalArn": "arn:aws:iam::*:role/ecsdd-breakglass-exec" }
+      }
+    },
+    {
+      "Sid": "DenyEnablingExecOnWorkloads",
+      "Effect": "Deny",
+      "Action": ["ecs:CreateService", "ecs:UpdateService", "ecs:RunTask", "ecs:StartTask"],
+      "Resource": "*",
+      "Condition": {
+        "Bool": { "ecs:enable-execute-command": "true" },
+        "ArnNotLike": { "aws:PrincipalArn": "arn:aws:iam::*:role/ecsdd-breakglass-exec" }
+      }
+    },
+    {
+      "Sid": "DenySsmSessionToContainerHosts",
+      "Effect": "Deny",
+      "Action": "ssm:StartSession",
+      "Resource": "arn:aws:ec2:*:*:instance/*",
+      "Condition": {
+        "StringEquals": { "ssm:resourceTag/role": "ecs-container-instance" }
+      }
+    }
+  ]
+}

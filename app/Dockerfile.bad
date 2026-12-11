@@ -1,0 +1,16 @@
+# =============================================================================
+# 안티패턴 이미지 (Lab 01 비교용 / Lab 03 공격 시연용). 운영 사용 금지.
+#
+#  - 빌드 SDK 전체가 런타임에 포함 (~900MB+) → pull 이 느려 스케일아웃이 느림
+#  - root 로 실행, 셸/curl/apt 포함 → 침입자가 도구를 그대로 사용
+#  - 소스 코드가 이미지 안에 그대로 남음
+#  - 태그 미고정 베이스 이미지
+# =============================================================================
+FROM public.ecr.aws/docker/library/golang:1.25-bookworm
+RUN apt-get update && apt-get install -y --no-install-recommends curl jq procps netcat-openbsd && rm -rf /var/lib/apt/lists/*
+WORKDIR /src
+COPY . .
+ARG VERSION=insecure
+RUN go build -ldflags="-X main.version=${VERSION}" -o /usr/local/bin/app .
+EXPOSE 8080
+CMD ["app"]
