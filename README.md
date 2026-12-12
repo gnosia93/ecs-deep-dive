@@ -14,9 +14,9 @@ One sample app, deployed at the same security bar on both Amazon ECS (Fargate) a
 
 ## Contents 
 
-* [ecs](ecs/README.md) - Amazon ECS(Fargate) 심화 워크샵: CDK 6개 스택, Lab 00–11, 강의 자료(PPT), 현장 사례, 스크린샷 | 
+* [Amazon ECS(Fargate) 심화 워크샵](ecs/README.md) - CDK 6개 스택, Lab 00–11, 강의 자료(PPT), 현장 사례
 
-* [eks](eks/README.md) - Amazon EKS(Auto Mode) 심화 워크샵: CDK 4개 스택, 쿠버네티스 매니페스트(승인 정책·네트워크 정책·RBAC), Lab 00–11, 강의 자료(PPT) | 
+* [Amazon EKS(Auto Mode) 심화 워크샵](eks/README.md) - CDK 4개 스택, 쿠버네티스 매니페스트(승인 정책·네트워크 정책·RBAC), Lab 00–11 
 
 * [isms-p](isms-p/README.md) - 보안 배경 지식, ECS 대응표, EKS 대응표, **ECS↔EKS 기능 비교와 우회 방법** 
 
