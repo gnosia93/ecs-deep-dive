@@ -12,6 +12,8 @@ One sample app, deployed at the same security bar on both Amazon ECS (Fargate) a
 - Scale and safe deploys: autoscaling, blue/green and canary releases, FIS GameDays
 - ISMS-P: control-by-control mapping, ECS vs EKS comparison, automated evidence collection and verdicts
 
+## Contents 
+
 | 폴더 | 내용 | 검증 상태 |
 |---|---|---|
 | [**ecs/**](ecs/README.md) | Amazon ECS(Fargate) 심화 워크샵: CDK 6개 스택, Lab 00–11, 강의 자료(PPT), 현장 사례, 스크린샷 | 서울 리전에 실제 배포 → 전 Lab 실행 → 삭제 (2026-12-12) |
