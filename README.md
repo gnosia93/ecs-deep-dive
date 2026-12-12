@@ -1,8 +1,16 @@
-# Container Deep Dive Workshops — ECS · EKS · ISMS-P
 
-AWS 컨테이너 플랫폼을 **보안(ISMS-P)·대규모 트래픽·최신 기능** 관점에서 300–400 수준으로 다루는 워크샵 모음입니다. 같은 샘플 앱을 ECS 와 EKS 에 같은 보안 수준으로 올리면서, 두 플랫폼이 무엇을 주고 무엇이 모자란지 비교합니다.
 
-![ECS Deep Dive 아키텍처](ecs/labs/images/ecs-deepdive.jpg)
+# Hardened Amazon ECS & EKS Deep Dive Workshops
+
+#### Zero-Trust Architecture · RCE Defense · ISMS-P Compliance (Lab 00–11, Level 300–400)
+
+One sample app, deployed at the same security bar on both Amazon ECS (Fargate) and Amazon EKS (Auto Mode), fully in AWS CDK.
+
+- Zero trust: VPC with no NAT, per-service security groups and default-deny NetworkPolicies, no implicit cluster admins, IAM + RBAC + admission policies
+- RCE(Remote Code Execution) defense: distroless images with no shell, read-only root filesystem, non-root user, no egress path, digest-pinned images from approved registries only
+- Container login blocked: 4 access paths closed on ECS, 13 on EKS (cluster-admin exec included), attempts detected from audit logs, MFA break-glass for emergencies
+- Scale and safe deploys: autoscaling, blue/green and canary releases, FIS GameDays
+- ISMS-P: control-by-control mapping, ECS vs EKS comparison, automated evidence collection and verdicts
 
 | 폴더 | 내용 | 검증 상태 |
 |---|---|---|
@@ -10,11 +18,6 @@ AWS 컨테이너 플랫폼을 **보안(ISMS-P)·대규모 트래픽·최신 기�
 | [**eks/**](eks/README.md) | Amazon EKS(Auto Mode) 심화 워크샵: CDK 4개 스택, 쿠버네티스 매니페스트(승인 정책·네트워크 정책·RBAC), Lab 00–11, 강의 자료(PPT) | 서울 리전에 실제 배포 → 전 Lab 실행 → 삭제 (2026-12-12). 실배포에서 찾은 문제 6건 수정 |
 | [**isms-p/**](isms-p/README.md) | 보안 배경 지식, ECS 대응표, EKS 대응표, **ECS↔EKS 기능 비교와 우회 방법** | — |
 
-## 어디서 시작할까
-
-- ISMS-P 대응이 목적 → [isms-p/background.md](isms-p/background.md) → 플랫폼별 대응표
-- ECS 를 깊게 → [ecs/README.md](ecs/README.md)
-- EKS 를 깊게, 또는 ECS 에서 옮기는 중 → [isms-p/ecs-vs-eks.md](isms-p/ecs-vs-eks.md) → [eks/README.md](eks/README.md)
 
 ## 공통
 
