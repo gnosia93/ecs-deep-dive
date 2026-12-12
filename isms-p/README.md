@@ -6,7 +6,7 @@ ECS·EKS 워크샵을 ISMS-P 인증기준에 맞춰 정리한 문서 모음입�
 |---|---|
 | [background.md](background.md) | 보안 배경: 공동 책임, 컨테이너 격리, 위협 모델, 로그인 차단의 의미, 공급망 용어, 대체 통제 양식, 증적 원칙 |
 | [ecs-mapping.md](ecs-mapping.md) | **ECS** 대응표 30개 항목 (2026-12-12 실제 배포로 확인한 결과 포함) |
-| [eks-mapping.md](eks-mapping.md) | **EKS** 대응표 30개 항목 (로컬 kind 시험·단위 테스트 결과, EKS 배포 확인은 예정) |
+| [eks-mapping.md](eks-mapping.md) | **EKS** 대응표 30개 항목 (2026-12-12 실제 배포로 확인한 결과 + 로컬 kind 시험) |
 | [ecs-vs-eks.md](ecs-vs-eks.md) | ECS↔EKS 비교: EKS 가 더 주는 통제, ECS 에만 있는 기능과 우회 방법, EKS 에서 새로 생기는 위험, 항목별 한 줄 비교 |
 
 ## 읽는 순서

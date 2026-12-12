@@ -7,11 +7,13 @@ def ecr(*a):
     return json.loads(subprocess.check_output(["aws", "ecr", *a, "--output", "json"], stderr=subprocess.DEVNULL))
 
 pods = json.load(open(sys.argv[1]))
+# 내 계정 레지스트리 이미지만. AWS 관리형 애드온 이미지(AWS 계정의 ECR)는 내 계정에서 스캔 결과를 볼 수 없다
+account = subprocess.check_output(["aws", "sts", "get-caller-identity", "--query", "Account", "--output", "text"]).decode().strip()
 seen, out = set(), []
 for p in pods:
     for c in p.get("images", []):
         ref = c.get("imageID") or ""
-        if ".dkr.ecr." not in ref or "@sha256:" not in ref:
+        if not ref.startswith(account + ".dkr.ecr.") or "@sha256:" not in ref:
             continue
         repo_ref, dig = ref.split("@", 1)
         if dig in seen:

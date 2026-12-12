@@ -228,6 +228,10 @@ export class ClusterStack extends cdk.Stack {
       addonName: 'amazon-cloudwatch-observability',
       resolveConflicts: 'OVERWRITE',
       podIdentityAssociations: [{ serviceAccount: 'cloudwatch-agent', roleArn: cwAgentRole.roleArn }],
+      // 기본값은 Application Signals "자동 모니터": 모든 파드에 OpenTelemetry 계측 init 컨테이너를 몰래 끼워 넣는다.
+      // 그 컨테이너가 PSA restricted(권한 상승·capability)를 어겨서 앱 파드가 전부 거부됐다(실배포에서 발견).
+      // 남이 내 파드 스펙을 바꾸는 것 자체가 변경 통제(2.8.6) 관점에서 바람직하지 않으므로 끈다.
+      configurationValues: JSON.stringify({ manager: { applicationSignals: { autoMonitor: { monitorAllServices: false } } } }),
     });
     observability.node.addDependency(this.cluster);
     observability.node.addDependency(...this.node.findAll().filter((c) => c instanceof logs.LogGroup));

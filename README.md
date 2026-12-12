@@ -7,7 +7,7 @@ AWS 컨테이너 플랫폼을 **보안(ISMS-P)·대규모 트래픽·최신 기�
 | 폴더 | 내용 | 검증 상태 |
 |---|---|---|
 | [**ecs/**](ecs/README.md) | Amazon ECS(Fargate) 심화 워크샵: CDK 6개 스택, Lab 00–11, 강의 자료(PPT), 현장 사례, 스크린샷 | 서울 리전에 실제 배포 → 전 Lab 실행 → 삭제 (2026-12-12) |
-| [**eks/**](eks/README.md) | Amazon EKS(Auto Mode) 심화 워크샵: CDK 4개 스택, 쿠버네티스 매니페스트(승인 정책·네트워크 정책·RBAC), Lab 00–11 | CDK 테스트 + 로컬 kind 클러스터에서 정책·감사 로그 실제 시험. EKS 실배포는 예정 |
+| [**eks/**](eks/README.md) | Amazon EKS(Auto Mode) 심화 워크샵: CDK 4개 스택, 쿠버네티스 매니페스트(승인 정책·네트워크 정책·RBAC), Lab 00–11 | 서울 리전에 실제 배포 → 전 Lab 실행 → 삭제 (2026-12-12). 실배포에서 찾은 문제 6건 수정 |
 | [**isms-p/**](isms-p/README.md) | 보안 배경 지식, ECS 대응표, EKS 대응표, **ECS↔EKS 기능 비교와 우회 방법** | — |
 
 ## 어디서 시작할까

@@ -83,3 +83,7 @@ kubectl -n shop get ingress api      # ADDRESS 가 ALB 주소. 1~2분 뒤 접속
 | Ingress 에 ADDRESS 가 안 생김 | 퍼블릭 서브넷에 `kubernetes.io/role/elb=1` 태그 없음 | FoundationStack 이 태그를 붙인다 |
 | 클러스터 만든 사람이 kubectl 을 못 씀 | `bootstrapClusterCreatorAdminPermissions=false` (의도) | `-c adminPrincipalArn=...` 로 명시적으로 등록 |
 | `/aws/eks/.../cluster` 로그 그룹이 암호화 안 됨 | 클러스터가 먼저 만들어지면 EKS 가 기본값으로 만든다 | 로그 그룹을 먼저 만들고 클러스터가 의존(코드에 반영) |
+| **(실측)** `The NodeClass "hardened" is invalid: subnetSelectorTerms: Required` | 사용자 NodeClass 는 서브넷·보안 그룹 선택 조건이 필수(기본 NodeClass 에서는 안 보여서 놓침) | 태그로 선택(`platform/nodepool.yaml`) |
+| **(실측)** 앱 파드가 하나도 안 뜸: `container "opentelemetry-auto-instrumentation-java" must set allowPrivilegeEscalation=false` | CloudWatch Observability 애드온의 Application Signals 자동 모니터가 **모든 파드에 계측 init 컨테이너를 주입** → PSA restricted 위반 | 애드온 설정 `autoMonitor.monitorAllServices=false` (ClusterStack). 남이 파드 스펙을 바꾸는 것 자체가 변경 통제 위반 소지 |
+| **(실측)** Ingress 에 ADDRESS 가 안 생김: `Health check timeout '5' must be smaller than the interval '5'` | 상태 확인 간격만 5초로 줄임 | `healthcheck-timeout-seconds: "3"` |
+| **(실측)** `adminPrincipalArn`·`publicAccessCidrs` 가 안 먹어서 완전 비공개 + 관리자 없는 클러스터가 생김 | zsh 는 `$CTX` 안의 공백을 나누지 않는다 | `-c "adminPrincipalArn=$ADMIN_ARN" -c "publicAccessCidrs=$MYIP"` 처럼 옵션마다 따옴표 |

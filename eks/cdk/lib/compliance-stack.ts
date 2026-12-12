@@ -68,8 +68,10 @@ export const AUDIT_DETECTIONS: AuditDetection[] = [
   {
     // /livez·/readyz·/version 같은 상태 확인 주소는 원래 익명 허용이라 제외(objectRef 가 없는 요청).
     // kind 감사 로그로 시험해 보니 이걸 빼지 않으면 상태 확인만으로 1분에 수십 건씩 울렸다.
-    name: 'AnonymousRequest', isms: '2.5.1 / 2.6.2', description: '인증 없이 쿠버네티스 리소스에 접근',
-    pattern: `{ ($.user.username = "system:anonymous") && ($.objectRef.resource = "*") && ${done} }`,
+    // EKS 실측: 인증 없는 리소스 요청은 system:anonymous 가 아니라 "사용자 없음 + 401" 로, 그것도 인증 단계에서
+    // 끊겨 ResponseStarted 단계로만 남는다(ResponseComplete 없음). kind 는 system:anonymous + 403. 둘 다 잡는다.
+    name: 'AnonymousRequest', isms: '2.5.1 / 2.6.2', description: '인증 없이(또는 인증 실패로) 쿠버네티스 리소스에 접근',
+    pattern: `{ (($.user.username = "system:anonymous") && ($.objectRef.resource = "*") && ${done}) || ($.responseStatus.code = 401) }`,
   },
 ];
 
@@ -108,14 +110,17 @@ export class ComplianceStack extends cdk.Stack {
         metricNamespace: 'EksDd/Audit',
         metricName: d.name,
         metricValue: '1',
-        defaultValue: 0,
+        // defaultValue: 0 을 두지 않는다. 로그가 늦게 오면 빈 시간이 0 으로 먼저 채워져 경보가 값을 놓친다(실배포에서 발견)
       });
       const alarm = new cw.Alarm(this, `${d.name}Alarm`, {
         alarmName: `${p}-audit-${d.name}`,
         alarmDescription: `[ISMS-P ${d.isms}] ${d.description}`,
         metric: new cw.Metric({ namespace: 'EksDd/Audit', metricName: d.name, statistic: 'Sum', period: cdk.Duration.minutes(1) }),
         threshold: 1,
-        evaluationPeriods: 1,
+        // 감사 로그는 CloudWatch 에 1~3분 늦게 도착한다. "최근 1분" 만 보면 늦게 온 값을 놓치므로
+        // 최근 5분 중 1분이라도 1건 이상이면 경보(M of N). EKS 에서 실제로 1분 평가가 exec 4건을 놓쳤다.
+        evaluationPeriods: 5,
+        datapointsToAlarm: 1,
         comparisonOperator: cw.ComparisonOperator.GREATER_THAN_OR_EQUAL_TO_THRESHOLD,
         treatMissingData: cw.TreatMissingData.NOT_BREACHING,
       });

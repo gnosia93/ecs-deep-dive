@@ -45,7 +45,8 @@ for kind, items in (("ClusterRoleBinding", kj("get", "clusterrolebindings")["ite
         key = (ref["kind"], ns if ref["kind"] == "Role" else "", ref["name"])
         if key in roles:
             out.append({"binding": f'{kind}/{ns + "/" if ns else ""}{b["metadata"]["name"]}', "role": f'{ref["kind"]}/{ref["name"]}',
-                        "resources": roles[key], "subjects": [f'{s["kind"]}:{s["name"]}' for s in b.get("subjects") or []]})
+                        "resources": roles[key],
+                        "subjects": [f'{s["kind"]}:{s["namespace"] + "/" if s.get("namespace") else ""}{s["name"]}' for s in b.get("subjects") or []]})
 json.dump(out, open(os.path.join(sys.argv[1], "2.5.6-interactive-access-grants.json"), "w"), indent=2, ensure_ascii=False)
 PY
 echo "  - 2.5.6-interactive-access-grants.json"
@@ -97,7 +98,12 @@ kubectl get nodes -o json 2>/dev/null | jq '[.items[] | {node:.metadata.name, cr
   ageDays:((now - (.metadata.creationTimestamp | fromdateiso8601)) / 86400 | floor)}]' > "$OUT/2.10.8-node-age.json"; echo "  - 2.10.8-node-age.json"
 
 echo "[2.10.1] 보안 설정 상시 점검: Config 규칙, 매니페스트 린트"
-j 2.10.1-config-compliance aws configservice describe-compliance-by-config-rule --query "ComplianceByConfigRules[?starts_with(ConfigRuleName, '${PREFIX}-')]"
+# 계정 전체 결과가 아니라 "이 클러스터"의 평가만 남긴다(같은 계정의 다른 클러스터가 섞이지 않게 — 실측에서 섞였음)
+for r in $(aws configservice describe-config-rules --query "ConfigRules[?starts_with(ConfigRuleName, '${PREFIX}-')].ConfigRuleName" --output text); do
+  aws configservice get-compliance-details-by-config-rule --config-rule-name "$r" --output json \
+    | jq --arg r "$r" --arg c "$CLUSTER" '[.EvaluationResults[] | select(.EvaluationResultIdentifier.EvaluationResultQualifier.ResourceId == $c)
+        | {rule:$r, resource:$c, compliance:.ComplianceType, annotation:.Annotation, evaluated:.ResultRecordedTime}]'
+done | jq -s 'add // []' > "$OUT/2.10.1-config-compliance.json"; echo "  - 2.10.1-config-compliance.json"
 kubectl -n "$NS" get deploy -o json | python3 "$(dirname "$0")/../../tools/podspec-lint.py" --format json - > "$OUT/2.10.1-podspec-lint.json" || true
 echo "  - 2.10.1-podspec-lint.json"
 

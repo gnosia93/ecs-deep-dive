@@ -60,11 +60,13 @@ curl -s $URL/api/chain | jq '.upstream.status'            # 1) 200: api → back
 kubectl -n shop patch networkpolicy backend --type json \
   -p '[{"op":"replace","path":"/spec/ingress/0/from/0/podSelector/matchLabels/app","value":"nobody"}]'
 sleep 5
-curl -s -m 10 $URL/api/chain | jq '.upstream'              # 3) 오류/시간 초과: 정책이 강제되고 있다
+curl -s -m 10 -w ' http=%{http_code}\n' $URL/api/chain     # 3) 502 + upstream_error "context deadline exceeded": 정책이 강제되고 있다
 
 kubectl apply -k k8s/overlays/workshop                    # 4) 원래대로
 curl -s $URL/api/chain | jq '.upstream.status'            #    다시 200
 ```
+
+실측(2026-12-12): 평소 200·7ms → 차단 시 **502, 5초 시간 초과** → 되돌리면 200.
 
 3번에서 여전히 200 이 나오면 네트워크 정책 기능이 꺼진 것입니다(아래 함정 1).
 

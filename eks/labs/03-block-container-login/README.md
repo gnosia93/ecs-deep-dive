@@ -54,7 +54,7 @@ source scripts/env.sh
 labs/03-block-container-login/verify-blocked.sh
 ```
 
-기대 결과(로컬 kind 에서 1~7번을 실제로 확인한 값. 8~13번은 EKS 에서만 확인 가능):
+실제 EKS(2026-12-12) 결과: **13개 중 12개 BLOCKED**, 13번(API 서버 공개 주소)은 내 IP 만 열어 둔 워크샵 설정이라 PARTIAL. 1~7번 출력:
 
 ```
 결과     | 경로                                           | 근거
@@ -86,7 +86,13 @@ BLOCKED  | 7. Secret 조회 (배포 담당 역할)                | cannot list 
 
 시험 방법: kind 의 실제 감사 로그를 `aws logs test-metric-filter` 에 넣었습니다(AWS 에 아무것도 만들지 않는 API). `CHECK_FILTERS=1 eks/tools/local-policy-test/run.sh`
 
-> **실측으로 고친 것**: 처음에는 익명 요청을 전부 셌습니다. 실제 로그를 넣어 보니 `/livez`, `/readyz` 같은 상태 확인 요청이 익명으로 계속 들어와서, 한 번 시험하는 동안 19건이 잡혔고 그중 진짜는 1건이었습니다. 쿠버네티스 리소스에 접근한 익명 요청(`objectRef.resource` 가 있는 것)만 세도록 바꿨습니다.
+> **EKS 실배포에서 고친 것 (1) — 경보가 하나도 안 울렸다**: 필터는 exec 4건을 셌는데 경보는 OK 였다. 감사 로그가 CloudWatch 에 **1~3분 늦게** 도착하는데 경보는 "최근 1분"만 보고, 지표 기본값 0 이 빈 시간을 먼저 채웠기 때문. → 5분 중 1분(M of N) + 기본값 제거. 수정 후 8개 모두 시도 1~2분 안에 ALARM.
+>
+> **(2) — 익명 요청**: EKS 는 인증 없는 리소스 요청을 `system:anonymous` 가 아니라 **사용자 없음 + 401** 로, 그것도 `ResponseStarted` 단계로만 남긴다(kind 는 `system:anonymous` + 403). 두 경우를 모두 잡도록 바꿨다. 같은 15분 동안 상태 확인 익명 요청은 약 1,270건이었다.
+>
+> **(3) — 감사 로그에 액세스 키 ID**: IAM 사용자로 kubectl 을 쓰면 `user.extra.accessKeyId` 가 감사 로그에 남는다. 감사 로그 그룹을 읽을 수 있는 사람도 통제 대상이고, 사람은 IAM 사용자 대신 역할(Identity Center)로 접속하는 것이 좋다.
+>
+> **kind 시험으로 고친 것**: 처음에는 익명 요청을 전부 셌습니다. 실제 로그를 넣어 보니 `/livez`, `/readyz` 같은 상태 확인 요청이 익명으로 계속 들어와서, 한 번 시험하는 동안 19건이 잡혔고 그중 진짜는 1건이었습니다. 쿠버네티스 리소스에 접근한 익명 요청(`objectRef.resource` 가 있는 것)만 세도록 바꿨습니다.
 
 누가 언제 들어갔는지 조회(Logs Insights):
 

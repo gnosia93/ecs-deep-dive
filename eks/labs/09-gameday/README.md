@@ -43,4 +43,24 @@ AZID=$(aws ec2 describe-availability-zones --zone-names ${AWS_REGION}a --query '
 aws arc-zonal-shift start-zonal-shift --resource-identifier $CLUSTER_ARN --away-from $AZID --expires-in 10m --comment "gameday"
 ```
 
-> 이 저장소에는 아직 EKS 실측값이 없습니다. 실행 결과는 `../../docs/measurements.md` 에 기록하세요.
+## 실측 (2026-12-12)
+
+| 실험 | 결과 |
+|---|---|
+| `DeleteApi30` 1차 | 시작 거부 — 중지 조건 경보가 ALARM(직전 Lab 07 의 5xx). FIS 는 중지 조건이 OK 일 때만 시작한다 |
+| `DeleteApi30` 2차 | **실패 "Target resolution returned empty set"**. 감사 로그에 FIS 의 요청이 0건 = FIS 가 API 서버에 닿지 못함 |
+| `AzNetworkDisrupt` | 측정 134 요청 중 502 2건(다른 AZ 의 api → 차단된 AZ 의 backend), 이후 정상 |
+
+### FIS 파드 실험과 "비공개 API 서버"의 충돌
+
+FIS 는 VPC 밖(AWS 쪽)에서 쿠버네티스 API 를 부릅니다. 이 워크샵은 API 서버 공개 주소를 **접속자 IP 하나**에만 열었기 때문에 FIS 가 대상 파드를 조회하지 못한 것으로 보입니다(0.0.0.0/0 으로 열어 보는 시험은 보안상 하지 않았습니다). 운영 권장대로 공개 주소를 끄면 같은 결과가 됩니다.
+
+선택지
+- 파드 실험 대신 **AWS 수준 실험**(서브넷 차단, 노드 종료)과 쿠버네티스 안에서 도는 카오스 도구(예: 클러스터 안 컨트롤러 방식)를 쓴다
+- 실험 기간에만 공개 주소 허용 대역을 넓히는 것은 2.6.2 통제를 약화시키므로 변경 승인·기간 한정·사후 원복 기록이 필요
+
+### 측정 스크립트 함정 (실측)
+
+장애 중에는 kubectl 호출 자체가 실패할 수 있습니다. 처음 버전은 `set -e` 때문에 첫 실패에서 측정을 멈춰 초반 70초를 놓쳤습니다 → `set +e` + 호출마다 timeout 으로 수정.
+
+또, 차단할 AZ 에 대상 파드가 실제로 있는지 먼저 확인하세요. 첫 AZ 실험은 2a 에 api 가 하나도 없어서(Lab 06 의 축소 함정) "오류 0"이라는 가짜 결과가 나왔습니다.

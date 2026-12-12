@@ -124,6 +124,8 @@ describe('Cluster (Lab 00/02/03)', () => {
   test('컨테이너 로그 수집 애드온 + 로그 그룹을 먼저 KMS 로 만든다', () => {
     const addon = Object.values(t.c.findResources('AWS::EKS::Addon')).find((r) => r.Properties.AddonName === 'amazon-cloudwatch-observability')!;
     expect(addon.Properties.PodIdentityAssociations[0].ServiceAccount).toBe('cloudwatch-agent');
+    // 자동 계측이 켜져 있으면 PSA restricted 네임스페이스의 파드가 전부 거부된다(실배포에서 발견)
+    expect(JSON.parse(addon.Properties.ConfigurationValues).manager.applicationSignals.autoMonitor.monitorAllServices).toBe(false);
     expect(JSON.stringify(addon.DependsOn)).toContain('CiLogsapplication');
     t.c.hasResourceProperties('AWS::Logs::LogGroup', {
       LogGroupName: '/aws/containerinsights/eksdd-cluster/application', KmsKeyId: Match.anyValue(),
@@ -139,7 +141,14 @@ describe('Compliance (Lab 03/11)', () => {
       t.k.hasResourceProperties('AWS::Logs::MetricFilter', { MetricTransformations: [Match.objectLike({ MetricName: name })] });
     }
     const alarms = Object.values(t.k.findResources('AWS::CloudWatch::Alarm'));
-    for (const a of alarms) expect(a.Properties.AlarmActions).toHaveLength(1);
+    for (const a of alarms) {
+      expect(a.Properties.AlarmActions).toHaveLength(1);
+      // 늦게 도착하는 감사 로그를 놓치지 않도록 5분 중 1분 (실배포 회귀 방지)
+      expect([a.Properties.EvaluationPeriods, a.Properties.DatapointsToAlarm]).toEqual([5, 1]);
+    }
+    for (const f of Object.values(t.k.findResources('AWS::Logs::MetricFilter'))) {
+      expect(f.Properties.MetricTransformations[0].DefaultValue).toBeUndefined();
+    }
   });
   test('알림 토픽은 KMS 암호화', () => {
     t.k.hasResourceProperties('AWS::SNS::Topic', { KmsMasterKeyId: Match.anyValue() });

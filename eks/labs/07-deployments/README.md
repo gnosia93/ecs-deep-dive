@@ -25,6 +25,8 @@ curl -s -o /dev/null -w '%{http_code}\n' $(ingress_url)/api/info   # 섞여서 5
 kubectl -n shop rollout undo deploy/api
 ```
 
+실측(2026-12-12): `rollout status` 가 **10초 만에 성공**, 이후 요청 200개 중 **60개(30%) 오류**. `rollout undo` 직후에도 9개 오류 — 종료 중인 불량 파드가 preStop 15초 동안 계속 응답하기 때문입니다. 같은 시각 5xx 지표 필터가 73건을 세어 `eksdd-shop-5xx` 경보가 울렸습니다(감지는 되지만 되돌리지는 않음).
+
 쿠버네티스 롤링 배포는 **readiness 만** 봅니다. 앱이 살아 있으면서 오류를 내는 불량 릴리스는 그대로 100% 나갑니다. ECS 에서는 POST_TEST_TRAFFIC_SHIFT 훅이 테스트 리스너로 스모크 테스트를 해서 운영 트래픽에 닿기 전에 막았습니다. 이 차이가 이 Lab 의 핵심입니다.
 
 ## 3. 우회: Argo Rollouts (예시, 미검증)

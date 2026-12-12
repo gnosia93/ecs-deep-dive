@@ -8,6 +8,8 @@ metadata:
     alb.ingress.kubernetes.io/target-type: ip
     alb.ingress.kubernetes.io/healthcheck-path: /healthz
     alb.ingress.kubernetes.io/healthcheck-interval-seconds: "5"
+    # 제한 시간은 간격보다 짧아야 한다(기본 5초 그대로 두면 타깃 그룹 생성이 실패한다 — 실배포에서 발견)
+    alb.ingress.kubernetes.io/healthcheck-timeout-seconds: "3"
     alb.ingress.kubernetes.io/healthy-threshold-count: "2"
     # 파드 preStop(15초) 안에 등록 해제가 끝나도록 짧게
     alb.ingress.kubernetes.io/target-group-attributes: deregistration_delay.timeout_seconds=10

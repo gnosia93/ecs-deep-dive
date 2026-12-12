@@ -11,7 +11,9 @@
 | 쿠버네티스 매니페스트 | `kubectl kustomize` 렌더링, kubeconform 스키마 검사 22개 통과, 린터 위반 0 |
 | 승인 정책·PSA·RBAC | **로컬 kind 클러스터(쿠버네티스 1.37)에서 실제 시험 22개 통과** (`tools/local-policy-test/run.sh`) |
 | 감사 로그 탐지 규칙 8개 | kind 의 **실제 감사 로그**를 CloudWatch 필터 시험 API 에 넣어 8개 모두 통과(오탐 0) |
-| EKS 실제 배포 | **아직 안 함** — 배포 시험은 별도 승인 후 진행. Auto Mode·Ingress·FIS·증적 스크립트는 EKS 에서 확인이 필요 |
+| **EKS 실제 배포** | **2026-12-12 서울 리전에 배포 → 전 Lab 실행 → 삭제.** 처음 배포에서 드러난 문제 6건을 고치고 재확인 ([docs/measurements.md](docs/measurements.md)) |
+| 실배포 결과 요약 | 로그인 경로 13개 중 12개 차단(1개는 의도된 IP 제한 공개), 감사 경보 8/8 동작, 네트워크 정책 강제 확인, 새 노드 포함 파드 기동 중앙값 31초, 증적 판정 18개 중 16 적합(2개 의도) |
+| 실배포에서 안 된 것 | FIS 파드 실험(API 서버를 IP 제한으로 열어 두면 FIS 가 닿지 못함 — Lab 09), MFA 역할 실제 사용, Pod Identity 로 Secret 읽기 |
 | `k8s/examples/` (KEDA, Argo Rollouts) | 예시. 시험하지 않음 |
 
 ## CDK 스택 (`cdk/`)

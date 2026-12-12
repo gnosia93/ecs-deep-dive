@@ -9,6 +9,13 @@ metadata:
   name: hardened
 spec:
   role: eksdd-auto-node            # ClusterStack 의 NodeRole 이름 (접두사를 바꿨다면 같이 바꿀 것)
+  # 사용자 NodeClass 는 두 선택 조건이 필수다(기본 NodeClass 에서는 생략돼 보여서 놓치기 쉽다)
+  subnetSelectorTerms:
+    - tags:
+        kubernetes.io/role/internal-elb: "1"     # FoundationStack 이 사설 서브넷에 붙인 태그
+  securityGroupSelectorTerms:
+    - tags:
+        aws:eks:cluster-name: eksdd-cluster      # EKS 가 만든 클러스터 보안 그룹
   networkPolicy: DefaultAllow      # 기본 허용 + 네임스페이스마다 default-deny 정책으로 막는다(base/networkpolicies.yaml)
   networkPolicyEventLogs: Enabled
   snatPolicy: Random

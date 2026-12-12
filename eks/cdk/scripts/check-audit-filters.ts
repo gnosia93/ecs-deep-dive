@@ -21,12 +21,13 @@ const want: Record<string, (e: any) => boolean> = {
     && ['create', 'update', 'patch', 'delete'].includes(e.verb) && !/^(system|eks):/.test(e.user?.username),
   SecretReadByHuman: (e) => e.objectRef?.resource === 'secrets' && ['get', 'list', 'watch'].includes(e.verb)
     && !/^(system|eks):/.test(e.user?.username),
-  AnonymousRequest: (e) => e.user?.username === 'system:anonymous' && !!e.objectRef?.resource,
+  AnonymousRequest: (e) => (e.user?.username === 'system:anonymous' && !!e.objectRef?.resource) || e.responseStatus?.code === 401,
 };
 let bad = 0;
 const pick = <T>(xs: T[], n: number) => xs.filter((_, i) => i % Math.max(1, Math.floor(xs.length / n)) === 0).slice(0, n);
 for (const d of AUDIT_DETECTIONS) {
-  const done = events.filter((e) => e.stage === 'ResponseComplete');
+  // 인증 실패(401)는 ResponseStarted 로만 남으므로 그것도 포함
+  const done = events.filter((e) => e.stage === 'ResponseComplete' || e.responseStatus?.code === 401);
   const pos = pick(done.filter(want[d.name]), 20);
   const neg = pick(done.filter((e) => !want[d.name](e)), 30);
   if (pos.length === 0) { console.log(`SKIP ${d.name.padEnd(24)} (로그에 해당 이벤트 없음)`); continue; }

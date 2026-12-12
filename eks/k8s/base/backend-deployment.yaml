@@ -44,6 +44,9 @@ spec:
           labelSelector:
             matchLabels:
               app: backend
+          # 배포 중에는 이전 버전 파드까지 세어 AZ 가 한쪽으로 쏠린다(실배포에서 2a:2, 2b:1, 2c:0 관찰)
+          # → 같은 버전(pod-template-hash)끼리만 분산을 계산
+          matchLabelKeys: ["pod-template-hash"]
         - maxSkew: 1
           topologyKey: kubernetes.io/hostname
           whenUnsatisfiable: ScheduleAnyway
