@@ -1,0 +1,27 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - namespace.yaml
+  - serviceaccounts.yaml
+  - rbac.yaml
+  - networkpolicies.yaml
+  - api-deployment.yaml
+  - backend-deployment.yaml
+  - services.yaml
+  - ingress.yaml
+  - availability.yaml
+# 태그가 아니라 다이제스트로 고정한다. labs/00-setup/render.sh 가 실제 값으로 바꾼다
+images:
+  - name: eksdd/app
+    newName: 111111111111.dkr.ecr.ap-northeast-2.amazonaws.com/eksdd/app
+    digest: sha256:0000000000000000000000000000000000000000000000000000000000000000
+# 바뀐 이미지 주소를 APP_IMAGE 환경 변수에도 그대로 복사(앱 화면에 실행 중인 다이제스트 표시)
+replacements:
+  - source:
+      kind: Deployment
+      name: api
+      fieldPath: spec.template.spec.containers.[name=app].image
+    targets:
+      - select: { kind: Deployment }
+        fieldPaths:
+          - spec.template.spec.containers.[name=app].env.[name=APP_IMAGE].value

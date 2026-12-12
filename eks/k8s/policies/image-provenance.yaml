@@ -1,0 +1,75 @@
+# Lab 04 - 반입 통제: "승인된 레지스트리의, 다이제스트로 고정된 이미지만 실행"
+#
+# ECS 에서는 태스크 정의 린터 + 블루/그린 이미지 게이트(Lambda)로 했던 일을
+# 쿠버네티스에서는 승인 정책(admission)으로 "만드는 순간" 막는다.
+# 레지스트리 주소는 ConfigMap(kube-system/eksdd-image-policy)에서 읽는다 → 계정마다 다른 값을 코드 수정 없이.
+#
+# 서명 검증은 이 정책으로 못 한다(CEL 은 외부 호출 불가) → Lab 04 의 Kyverno/Ratify 대안 참고
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: eksdd-image-provenance
+spec:
+  failurePolicy: Fail
+  paramKind:
+    apiVersion: v1
+    kind: ConfigMap
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["pods"]
+      - apiGroups: ["apps"]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["deployments", "statefulsets", "daemonsets", "replicasets"]
+      - apiGroups: ["batch"]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["jobs"]
+  variables:
+    - name: spec
+      expression: "object.kind == 'Pod' ? object.spec : object.spec.template.spec"
+    - name: images
+      expression: >-
+        variables.spec.containers.map(c, c.image) +
+        (has(variables.spec.initContainers) ? variables.spec.initContainers.map(c, c.image) : [])
+  validations:
+    - expression: "variables.images.all(i, i.startsWith(params.data.registry + '/'))"
+      messageExpression: "'ISMS-P 2.10.9: only images from ' + params.data.registry + ' are allowed: ' + variables.images.join(', ')"
+      reason: Forbidden
+    - expression: "variables.images.all(i, i.matches('@sha256:[a-f0-9]{64}$'))"
+      message: "ISMS-P 2.8.6: images must be pinned by digest (@sha256:...), not by tag"
+      reason: Forbidden
+    # FIS 전용 서비스 계정은 FIS 만 쓸 수 있다(다른 사람이 그 계정으로 파드를 띄워 권한을 빌리는 것 방지)
+    - expression: >-
+        !has(variables.spec.serviceAccountName) || variables.spec.serviceAccountName != 'fis-experiment' ||
+        request.userInfo.username == 'fis-experiment'
+      message: "the fis-experiment service account is reserved for AWS FIS"
+      reason: Forbidden
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: eksdd-image-provenance
+spec:
+  policyName: eksdd-image-provenance
+  validationActions: ["Deny", "Audit"]
+  paramRef:
+    name: eksdd-image-policy
+    namespace: kube-system
+    parameterNotFoundAction: Deny
+  matchResources:
+    namespaceSelector:
+      matchLabels:
+        eksdd.io/guarded: "true"
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: eksdd-image-policy
+  namespace: kube-system
+data:
+  # labs/00-setup/render.sh 가 실제 계정/리전으로 바꾼다
+  registry: 111111111111.dkr.ecr.ap-northeast-2.amazonaws.com

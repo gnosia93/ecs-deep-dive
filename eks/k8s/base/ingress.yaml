@@ -1,0 +1,25 @@
+# Auto Mode 내장 ALB 컨트롤러. target-type ip = 파드 IP 로 바로 보낸다(노드를 거치지 않음)
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: api
+  namespace: shop
+  annotations:
+    alb.ingress.kubernetes.io/target-type: ip
+    alb.ingress.kubernetes.io/healthcheck-path: /healthz
+    alb.ingress.kubernetes.io/healthcheck-interval-seconds: "5"
+    alb.ingress.kubernetes.io/healthy-threshold-count: "2"
+    # 파드 preStop(15초) 안에 등록 해제가 끝나도록 짧게
+    alb.ingress.kubernetes.io/target-group-attributes: deregistration_delay.timeout_seconds=10
+    # 워크샵 접속 IP 만 허용하려면: alb.ingress.kubernetes.io/inbound-cidrs: 203.0.113.10/32
+spec:
+  ingressClassName: alb
+  rules:
+    - http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: api
+                port: { name: http }

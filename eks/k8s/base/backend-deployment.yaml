@@ -1,0 +1,109 @@
+# ECS 워크샵의 HardenedFargateService 와 같은 하드닝을 쿠버네티스 문법으로 옮긴 것.
+# 주석의 [PSA] 는 Pod Security restricted 필수 항목, [VAP] 는 policies/workload-hardening.yaml 필수 항목.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: backend
+  namespace: shop
+  labels:
+    app: backend
+spec:
+  replicas: 2
+  revisionHistoryLimit: 5
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 25%
+      maxUnavailable: 0          # 새 파드가 준비되기 전에는 기존 파드를 줄이지 않는다
+  selector:
+    matchLabels:
+      app: backend
+  template:
+    metadata:
+      labels:
+        app: backend
+    spec:
+      serviceAccountName: backend
+      automountServiceAccountToken: false            # [VAP]
+      enableServiceLinks: false                      # 다른 서비스 주소가 환경 변수로 새는 것 방지
+      terminationGracePeriodSeconds: 40
+      nodeSelector:
+        eksdd.io/pool: shop
+      securityContext:
+        runAsNonRoot: true                           # [PSA]
+        runAsUser: 65532                             # distroless nonroot
+        runAsGroup: 65532
+        fsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault                       # [PSA]
+      # 한 AZ 가 죽어도 버티도록 AZ 마다 고르게(필수), 노드마다도 가능하면 고르게
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: topology.kubernetes.io/zone
+          whenUnsatisfiable: DoNotSchedule
+          labelSelector:
+            matchLabels:
+              app: backend
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app: backend
+      containers:
+        - name: app
+          image: eksdd/app                           # kustomization.yaml 의 images 가 ECR@sha256 으로 바꾼다
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: ROLE
+              value: backend
+            - name: COLOR
+              value: n/a
+            # SIGTERM 전에 preStop sleep 이 먼저 돈다(아래). 앱 자체 대기는 짧게
+            - name: PRE_STOP_DELAY
+              value: 2s
+            # ECS 메타데이터 엔드포인트 대신 Downward API 로 파드 정보를 넣는다(app/main.go loadTaskMeta)
+            - name: POD_NAME
+              valueFrom: { fieldRef: { fieldPath: metadata.name } }
+            - name: POD_NAMESPACE
+              valueFrom: { fieldRef: { fieldPath: metadata.namespace } }
+            - name: NODE_NAME
+              valueFrom: { fieldRef: { fieldPath: spec.nodeName } }
+            - name: CLUSTER_NAME
+              value: eksdd-cluster
+            - name: APP_IMAGE
+              value: set-by-kustomize-replacement
+            # 컨테이너 CPU 한도에 맞춰 Go 스레드 수를 맞춘다(ECS Lab 06 의 GOMAXPROCS 이야기와 같음)
+            - name: GOMAXPROCS
+              valueFrom: { resourceFieldRef: { resource: limits.cpu, divisor: "1" } }
+          resources:
+            requests: { cpu: 250m, memory: 256Mi }   # [VAP]
+            limits: { cpu: "1", memory: 512Mi }      # [VAP]
+          securityContext:
+            allowPrivilegeEscalation: false          # [PSA]
+            readOnlyRootFilesystem: true             # [VAP]
+            capabilities:
+              drop: ["ALL"]                          # [PSA]
+          startupProbe:
+            httpGet: { path: /livez, port: http }
+            periodSeconds: 2
+            failureThreshold: 30
+          livenessProbe:
+            httpGet: { path: /livez, port: http }
+            periodSeconds: 10
+          readinessProbe:
+            httpGet: { path: /healthz, port: http }
+            periodSeconds: 5
+          lifecycle:
+            # 엔드포인트에서 빠지는 시간(로드밸런서 등록 해제)을 벌어 준다. 셸이 없는 distroless 라서
+            # exec 방식(sleep 명령) 대신 쿠버네티스 내장 sleep 을 쓴다
+            preStop:
+              sleep: { seconds: 15 }
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir: { sizeLimit: 64Mi }

@@ -173,6 +173,24 @@ func loadTaskMeta(log *slog.Logger) taskMeta {
 	m := taskMeta{TaskID: "local", AvailabilityZone: "local", LaunchType: "local"}
 	base := os.Getenv("ECS_CONTAINER_METADATA_URI_V4")
 	if base == "" {
+		// EKS(쿠버네티스)에는 ECS 메타데이터 엔드포인트가 없다. 매니페스트가
+		// Downward API 로 넣어 준 환경 변수(POD_NAME 등)를 대신 쓴다.
+		// AZ 는 Downward API 로 바로 받을 수 없어서 NODE_ZONE 이 있을 때만 채운다.
+		if pod := os.Getenv("POD_NAME"); pod != "" {
+			m.TaskID, m.LaunchType = pod, "eks"
+			m.TaskARN = os.Getenv("POD_NAMESPACE") + "/" + pod
+			m.Cluster = os.Getenv("CLUSTER_NAME")
+			m.Family = os.Getenv("POD_NAMESPACE")
+			m.Image = os.Getenv("APP_IMAGE")
+			if i := strings.LastIndex(m.Image, "@"); i >= 0 {
+				m.ImageDigest = m.Image[i+1:]
+			}
+			if z := os.Getenv("NODE_ZONE"); z != "" {
+				m.AvailabilityZone = z
+			} else {
+				m.AvailabilityZone = "node:" + os.Getenv("NODE_NAME")
+			}
+		}
 		return m
 	}
 	c := http.Client{Timeout: 2 * time.Second}
@@ -184,10 +202,10 @@ func loadTaskMeta(log *slog.Logger) taskMeta {
 		Family           string
 		Revision         string
 		Containers       []struct {
-			Name        string
-			Image       string
-			ImageID     string
-			DockerName  string
+			Name       string
+			Image      string
+			ImageID    string
+			DockerName string
 		}
 	}
 	r, err := c.Get(base + "/task")

@@ -1,0 +1,60 @@
+# Lab 06 — 대규모 트래픽 (EKS)
+
+> ECS 판: [ecs/labs/06-large-scale-traffic](../../../ecs/labs/06-large-scale-traffic/README.md) — 실측: ENI ~25초, pull 1.6초, 시작 24~38초, 3→7→17 과잉 확장
+
+## 배울 것
+
+- 스케일아웃이 **두 단계**(파드 → 노드)라는 것: HPA 가 파드를 늘리고, 자리가 없으면 Auto Mode 가 노드를 늘린다
+- 기동 시간 분해(measure-pod-startup.sh)
+- 요청 수 기준 스케일링은 HPA 기본 기능에 없다 → KEDA
+- 노드 정리(consolidation)·노드 교체가 트래픽을 끊지 않게: PDB, preStop, 등록 해제 지연
+
+## 1. ECS 와 EKS 의 스케일링 비교
+
+| | ECS Fargate | EKS Auto Mode |
+|---|---|---|
+| 확장 단위 | 태스크 하나 = 마이크로 VM 하나 | 파드는 이미 있는 노드에 빽빽하게. 노드가 모자라면 노드 추가 |
+| 가장 느린 단계 | ENI 붙이기 + Fargate 용량 확보 | **새 노드가 필요할 때**: EC2 기동 + 노드 등록(수십 초). 자리 있으면 수 초 |
+| CPU 기준 | 대상 추적 | HPA `averageUtilization` |
+| 요청 수 기준 | `ALBRequestCountPerTarget` | **KEDA** aws-cloudwatch 스케일러 (`k8s/examples/keda-alb-requests.yaml`) |
+| 예측 스케일링 | 예측 스케일링 정책 | 기본 없음. KEDA cron 스케일러로 시간대별 최소값, 또는 노드 미리 띄우기(낮은 우선순위 "자리 맡기" 파드) |
+| 용량 비용 | Fargate Spot | NodePool `karpenter.sh/capacity-type: spot` + 중단 대비 PDB |
+
+## 2. 기동 시간 분해
+
+```bash
+labs/06-large-scale-traffic/measure-pod-startup.sh 12
+```
+
+출력 예시(열 의미):
+
+```
+파드                       노드                   새노드  스케줄  노드준비  pull  시작  Ready
+api-7c9...                 i-0ab...                          0s        -   1.2s    3s     6s
+api-7c9...                 i-0cd...                  Y       0s      41s   1.4s   45s    48s
+```
+
+- **새노드 Y**: Auto Mode 가 NodeClaim 을 만들고 EC2 가 뜨기를 기다린 파드. 대부분이 이 시간입니다.
+- 줄이는 방법: ① 노드를 조금 여유 있게(낮은 우선순위의 "자리 맡기" 파드가 자리를 차지하고 있다가 진짜 파드가 오면 밀려남) ② 이미지 작게(distroless, 이미 적용) ③ HPA `scaleUp` 정책을 공격적으로(이미 100%/30초)
+
+> 이 표는 EKS 에서 직접 측정해 `../../docs/measurements.md` 에 기록하세요. 이 저장소에는 아직 EKS 실측값이 없습니다(로컬 kind 시험만 함).
+
+## 3. 무중단을 위한 4종 세트
+
+| 장치 | 설정 | 막는 것 |
+|---|---|---|
+| `preStop.sleep: 15` | 파드 스펙 | 종료 신호 직후에도 ALB 가 아직 그 파드로 보내는 요청 → 502 |
+| `deregistration_delay=10` | Ingress 주석 | ALB 가 등록 해제를 너무 오래 기다리며 배포가 느려지는 것 |
+| PDB `maxUnavailable: 1` | availability.yaml | 노드 정리·교체 때 한꺼번에 여러 파드가 빠지는 것 |
+| `topologySpreadConstraints` (AZ 필수) | 파드 스펙 | 한 AZ 에 몰렸다가 그 AZ 장애로 전멸 |
+
+ECS 는 이 중 앞의 두 개만 신경 쓰면 됐습니다. EKS 는 **노드가 수시로 바뀐다**(Auto Mode 정리 + 최대 21일 교체)는 점 때문에 PDB 가 필수입니다.
+
+## 4. 함정
+
+| 증상 | 원인 |
+|---|---|
+| HPA 가 `<unknown>/50%` | metrics-server 가 없음(ClusterStack 이 애드온으로 설치) 또는 파드에 `requests.cpu` 없음 |
+| 확장 중 일부 파드가 계속 Pending | NodePool `limits.cpu: 64` 도달, 또는 AZ 분산 `DoNotSchedule` 인데 한 AZ 에 노드를 못 띄움 |
+| 노드 정리 때마다 짧은 5xx | PDB 없음 또는 preStop 이 등록 해제보다 짧음 |
+| GOMAXPROCS 가 노드 CPU 수로 잡힘 | Go 1.25 미만 또는 CPU 한도 없음. 매니페스트가 `GOMAXPROCS` 를 한도에서 주입 |

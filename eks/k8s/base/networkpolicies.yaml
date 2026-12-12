@@ -1,0 +1,73 @@
+# Lab 05 - 네트워크 분리 (ISMS-P 2.6.1). ECS 의 보안 그룹 체인에 해당
+#  1) 기본은 모두 거부(들어오는 것, 나가는 것 모두)
+#  2) 필요한 길만 연다: ALB→api, api→backend, DNS, AWS API(VPC 엔드포인트), Pod Identity 에이전트
+# Auto Mode 에서는 platform/nodepool.yaml 의 ConfigMap 으로 네트워크 정책 기능을 켜야 동작한다
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny
+  namespace: shop
+spec:
+  podSelector: {}
+  policyTypes: ["Ingress", "Egress"]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-dns
+  namespace: shop
+spec:
+  podSelector: {}
+  policyTypes: ["Egress"]
+  egress:
+    - ports:
+        - { protocol: UDP, port: 53 }
+        - { protocol: TCP, port: 53 }
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: api
+  namespace: shop
+spec:
+  podSelector:
+    matchLabels: { app: api }
+  policyTypes: ["Ingress", "Egress"]
+  ingress:
+    # ALB 는 VPC 안의 IP 에서 들어온다(target-type ip)
+    - from:
+        - ipBlock: { cidr: 10.40.0.0/16 }
+      ports:
+        - { protocol: TCP, port: 8080 }
+  egress:
+    - to:
+        - podSelector:
+            matchLabels: { app: backend }
+      ports:
+        - { protocol: TCP, port: 8080 }
+    # VPC 엔드포인트(Secrets Manager, STS 등) — 인터넷이 아니라 VPC 안의 ENI
+    - to:
+        - ipBlock: { cidr: 10.40.0.0/16 }
+      ports:
+        - { protocol: TCP, port: 443 }
+    # Pod Identity 에이전트(노드의 링크 로컬 주소). 이걸 빼먹으면 AWS 자격 증명을 못 받는다(Lab 05 함정)
+    - to:
+        - ipBlock: { cidr: 169.254.170.23/32 }
+      ports:
+        - { protocol: TCP, port: 80 }
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: backend
+  namespace: shop
+spec:
+  podSelector:
+    matchLabels: { app: backend }
+  policyTypes: ["Ingress"]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: { app: api }
+      ports:
+        - { protocol: TCP, port: 8080 }

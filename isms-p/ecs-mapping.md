@@ -4,7 +4,7 @@
 
 > **주의**: 실무 참고 자료이며 법률·인증 자문이 아닙니다. 대체 통제가 인정되려면 조직의 **위험평가 결과와 정책 문서**가 함께 있어야 합니다. 최종 판단은 인증기관과 내부 심사 기준을 따르세요.
 
-- 증적 파일은 `labs/11-isms-p/collect-evidence.sh` 를 실행하면 `labs/11-isms-p/evidence/<날짜-시각>/` 아래에 항목 번호를 붙인 이름으로 만들어집니다.
+- 증적 파일은 `ecs/labs/11-isms-p/collect-evidence.sh` 를 실행하면 `ecs/labs/11-isms-p/evidence/<날짜-시각>/` 아래에 항목 번호를 붙인 이름으로 만들어집니다.
 - "실측" 열은 2026-12-12 서울 리전에 실제로 배포해서 확인한 결과입니다. ✅ 적합 · ⚠️ 확인 필요 · ➖ 해당 없음/미실측
 
 ---
@@ -121,8 +121,8 @@
 | "변경 승인은요?" | 배포 전 자동 검사 2개와 자동 되돌림이 승인 절차를 대신한다 | `2.9.1-*.json`, 검사 Lambda 판정 로그 |
 
 ## 5. 관련 문서
-- [Lab 11 — ISMS-P 매핑과 증적 자동화](../labs/11-isms-p/README.md)
-- [Lab 03 — 컨테이너 로그인 차단](../labs/03-block-container-login/README.md)
-- [Lab 04 — 에어갭 공급망](../labs/04-airgapped-supply-chain/README.md)
-- [Lab 07 — 무중단 배포](../labs/07-deployments/README.md)
-- [실측 기록](measurements.md)
+- [ECS Lab 11 — ISMS-P 매핑과 증적 자동화](../ecs/labs/11-isms-p/README.md)
+- [Lab 03 — 컨테이너 로그인 차단](../ecs/labs/03-block-container-login/README.md)
+- [Lab 04 — 에어갭 공급망](../ecs/labs/04-airgapped-supply-chain/README.md)
+- [Lab 07 — 무중단 배포](../ecs/labs/07-deployments/README.md)
+- [실측 기록](../ecs/docs/measurements.md)

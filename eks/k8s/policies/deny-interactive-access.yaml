@@ -1,0 +1,44 @@
+# Lab 03 - "컨테이너 로그인 차단"을 쿠버네티스 API 단계에서 강제
+#
+# 1차 방어: RBAC 에 pods/exec 를 아무에게도 주지 않는다(base/rbac.yaml).
+# 2차 방어(이 정책): RBAC 를 실수로 넓게 줘도, 심지어 클러스터 관리자라도
+#   break-glass 그룹(eksdd:breakglass)이 아니면 exec / attach / port-forward / 임시 컨테이너(kubectl debug)를 거부한다.
+#   승인 정책은 "누가 권한을 가졌나"와 상관없이 요청 내용 자체를 보고 판단하므로, RBAC 와 독립된 통제가 된다.
+#
+# 이 정책으로 막지 못하는 경로(→ 탐지와 RBAC 로 막는다)
+#   - nodes/proxy 권한이 있으면 API 서버를 거치지 않고 kubelet(10250)에 직접 exec 할 수 있다.
+#     → 아무에게도 nodes/proxy 를 주지 않고, ComplianceStack 의 NodesProxy 경보로 시도를 탐지한다.
+#   - 정책 자체를 지우는 것 → GuardrailChange 경보 + 정책 수정 권한은 관리자만
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: eksdd-deny-interactive-access
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["CONNECT"]
+        resources: ["pods/exec", "pods/attach", "pods/portforward", "pods/proxy", "nodes/proxy"]
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["UPDATE"]
+        resources: ["pods/ephemeralcontainers"]
+  validations:
+    - expression: "request.userInfo.groups.exists(g, g == 'eksdd:breakglass')"
+      messageExpression: >-
+        'ISMS-P 2.5.6: ' + request.resource.resource + '/' + request.subResource +
+        ' is blocked. Use the eksdd-breakglass role with an approved ticket.'
+      reason: Forbidden
+  auditAnnotations:
+    - key: interactive-access
+      valueExpression: "request.userInfo.username + ' -> ' + request.subResource"
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: eksdd-deny-interactive-access
+spec:
+  policyName: eksdd-deny-interactive-access
+  validationActions: ["Deny", "Audit"]

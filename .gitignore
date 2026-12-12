@@ -2,7 +2,11 @@
 .venv/
 __pycache__/
 *.pyc
-labs/11-isms-p/evidence/
-app/app
+# 증적 수집 결과에는 계정 ID 와 리소스 정보가 들어 있으므로 올리지 않는다
+**/labs/11-isms-p/evidence/
+ecs/app/app
 *.log
 .env
+
+# EKS: render.sh 가 만드는 계정별 오버레이(계정 ID 포함)
+eks/k8s/overlays/

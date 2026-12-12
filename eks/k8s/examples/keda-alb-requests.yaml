@@ -1,0 +1,29 @@
+# Lab 06 예시(미검증): 요청 수 기준 스케일링. ECS 의 "ALBRequestCountPerTarget 대상 추적"에 해당
+# HPA 는 CPU/메모리만 기본 제공 → KEDA(aws-cloudwatch 스케일러)로 ALB 지표를 읽는다.
+# KEDA 오퍼레이터에 Pod Identity 로 cloudwatch:GetMetricData 권한을 줘야 한다(identityOwner: operator).
+# KEDA 를 쓰면 HPA(k8s/base/availability.yaml 의 api HPA)는 지운다(둘이 같은 Deployment 를 두고 싸운다).
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: api-requests
+  namespace: shop
+spec:
+  scaleTargetRef:
+    name: api
+  minReplicaCount: 3
+  maxReplicaCount: 60
+  pollingInterval: 15
+  cooldownPeriod: 300
+  triggers:
+    - type: aws-cloudwatch
+      metadata:
+        awsRegion: ap-northeast-2
+        namespace: AWS/ApplicationELB
+        metricName: RequestCountPerTarget
+        dimensionName: TargetGroup
+        dimensionValue: targetgroup/k8s-shop-api-XXXXXXXX/XXXXXXXXXXXXXXXX   # kubectl describe ingress 로 확인
+        metricStat: Sum
+        metricStatPeriod: "60"
+        targetMetricValue: "600"        # 파드당 분당 600 요청(=10 rps)
+        minMetricValue: "0"
+        identityOwner: operator
