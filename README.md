@@ -1,5 +1,3 @@
-
-
 # Hardened Amazon ECS & EKS
 
 #### Zero-Trust Architecture · RCE Defense · ISMS-P Compliance (Lab 00–11, Level 300–400)
@@ -11,6 +9,9 @@ One sample app, deployed at the same security bar on both Amazon ECS (Fargate) a
 - Container login blocked: 4 access paths closed on ECS, 13 on EKS (cluster-admin exec included), attempts detected from audit logs, MFA break-glass for emergencies
 - Scale and safe deploys: autoscaling, blue/green and canary releases, FIS GameDays
 - ISMS-P: control-by-control mapping, ECS vs EKS comparison, automated evidence collection and verdicts
+
+![](https://github.com/gnosia93/zero-trust-containers/blob/main/attack/ecs-eks-arch.jpg)
+
 
 ## Background: why "Zero Trust Containers"?
 
