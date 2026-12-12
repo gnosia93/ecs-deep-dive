@@ -87,3 +87,14 @@ kubectl -n shop get ingress api      # ADDRESS 가 ALB 주소. 1~2분 뒤 접속
 | **(실측)** 앱 파드가 하나도 안 뜸: `container "opentelemetry-auto-instrumentation-java" must set allowPrivilegeEscalation=false` | CloudWatch Observability 애드온의 Application Signals 자동 모니터가 **모든 파드에 계측 init 컨테이너를 주입** → PSA restricted 위반 | 애드온 설정 `autoMonitor.monitorAllServices=false` (ClusterStack). 남이 파드 스펙을 바꾸는 것 자체가 변경 통제 위반 소지 |
 | **(실측)** Ingress 에 ADDRESS 가 안 생김: `Health check timeout '5' must be smaller than the interval '5'` | 상태 확인 간격만 5초로 줄임 | `healthcheck-timeout-seconds: "3"` |
 | **(실측)** `adminPrincipalArn`·`publicAccessCidrs` 가 안 먹어서 완전 비공개 + 관리자 없는 클러스터가 생김 | zsh 는 `$CTX` 안의 공백을 나누지 않는다 | `-c "adminPrincipalArn=$ADMIN_ARN" -c "publicAccessCidrs=$MYIP"` 처럼 옵션마다 따옴표 |
+
+## 화면 (2026-12-12 재배포)
+
+읽는 법은 [docs/images/README.md](../../docs/images/README.md) 에 있습니다.
+
+![console-eks-overview](../../docs/images/console-eks-overview.png)
+![console-eks-access](../../docs/images/console-eks-access.png)
+![console-eks-addons](../../docs/images/console-eks-addons.png)
+![console-eks-compute-unauthorized](../../docs/images/console-eks-compute-unauthorized.png)
+![terminal-cluster-status](../../docs/images/terminal-cluster-status.png)
+![app-dashboard-eks](../../docs/images/app-dashboard-eks.png)

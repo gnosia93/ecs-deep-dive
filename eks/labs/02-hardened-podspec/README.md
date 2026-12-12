@@ -89,3 +89,9 @@ ECS 의 `taskdef-lint.py` 와 같은 규칙에 쿠버네티스 전용 규칙(호
 | 할 수 있는 일 | 요청 내용 검사(CEL) | 검사 + 변형(mutate) + **이미지 서명 검증(외부 호출)** + 리소스 생성 |
 
 검사만 필요하면 VAP 로 충분합니다. 이미지 **서명 검증**은 외부 호출이 필요하므로 Kyverno/Ratify 를 씁니다(Lab 04).
+
+## 화면 (2026-12-12 재배포)
+
+읽는 법은 [docs/images/README.md](../../docs/images/README.md) 에 있습니다.
+
+![terminal-local-policy-test](../../docs/images/terminal-local-policy-test.png)

@@ -50,3 +50,9 @@ strategy:
 ISMS-P 2.8.x 관점: 분석 결과(성공/실패, 지표 값)가 `AnalysisRun` 오브젝트로 남으므로 **배포 승인·검증 증적**으로 쓸 수 있습니다. ECS 의 "서비스 배포 이력 + 훅 Lambda 로그"에 해당합니다.
 
 > Argo Rollouts 의 ALB 가중치 라우팅은 AWS Load Balancer Controller 의 주석 기반 액션을 씁니다. EKS Auto Mode 내장 ALB 컨트롤러가 그 주석을 모두 지원하는지는 배포 전에 확인하세요. 지원하지 않으면 Auto Mode 의 로드밸런싱을 끄고 AWS Load Balancer Controller 를 직접 설치하거나, `blueGreen` 전략(서비스 셀렉터만 바꿈)을 쓰세요.
+
+## 화면 (2026-12-12 재배포)
+
+읽는 법은 [docs/images/README.md](../../docs/images/README.md) 에 있습니다.
+
+![terminal-bad-release-rolling](../../docs/images/terminal-bad-release-rolling.png)

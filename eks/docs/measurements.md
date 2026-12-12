@@ -128,6 +128,21 @@
 | — | 옵션이 안 먹음 | zsh 는 `$VAR` 를 공백으로 나누지 않아 `-c a=1 -c b=2` 가 한 덩어리로 전달 | 옵션마다 따로 따옴표 |
 | — | 실험 측정 스크립트가 중간에 멈춤 | 장애 중 kubectl 실패 + `set -e` | `set +e`, 호출마다 timeout |
 
+### 재배포(2026-12-12 저녁, 화면 캡처용)에서 새로 찾은 것
+
+화면은 [docs/images/](images/README.md) 에 설명과 함께 있습니다.
+
+| 항목 | 결과 |
+|---|---|
+| 배포 | 약 15분 (CloudFormation 918초) |
+| 첫 배포 파드 배치 | api 3개·backend 2개가 **모두 2b 노드 하나**에 → `minDomains: 3` 추가 후 2a·2b·2c 에 분산 |
+| verify-blocked | 13개 중 12 BLOCKED, 1 PARTIAL (처음 실배포와 같음) |
+| NetworkPolicy | 정책을 바꿔도 **이미 열린 연결은 20초 넘게 유지**(200). backend 재시작 후 새 연결은 502·5초 |
+| 불량 릴리스(FAIL_RATE=0.3) | `rollout status` 9초 만에 성공, 200개 중 오류 63. undo 직후 64, 30초 뒤 0 |
+| 경보 | `eksdd-audit-*` 8개 중 6개 ALARM(시도 후), RbacChange·shop-5xx 는 울렸다가 OK |
+| 증적 판정 | 18개 중 16 적합, 2 주의 (처음 실배포와 같음) |
+| 콘솔 | 읽기 전용 IAM 세션은 노드·파드를 못 본다(Unauthorized). 액세스 항목은 코드로 만든 6개 + Auto Mode 가 만든 `AWSServiceRoleForAmazonEKS`(`eks:managed`) 1개 = 7개 |
+
 ### 확인하지 못한 것
 
 - break-glass 역할 사용 알림, 배포/감사 역할 실제 사용: MFA 가 필요한 역할이라 자동 시험 불가(권한은 `--as` 흉내로 확인)

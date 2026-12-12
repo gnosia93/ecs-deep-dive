@@ -41,6 +41,9 @@ spec:
         - maxSkew: 1
           topologyKey: topology.kubernetes.io/zone
           whenUnsatisfiable: DoNotSchedule
+          # 노드가 아직 한 AZ 에만 있을 때 스케줄러는 '있는 AZ' 만 세서 전부 한 AZ 에 놓는다
+          # (재배포에서 api 3개·backend 2개가 모두 2b 한 노드에 놓인 것을 관찰) → AZ 3개를 전제로 계산
+          minDomains: 3
           labelSelector:
             matchLabels:
               app: api

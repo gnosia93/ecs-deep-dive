@@ -64,3 +64,9 @@ FIS 는 VPC 밖(AWS 쪽)에서 쿠버네티스 API 를 부릅니다. 이 워크�
 장애 중에는 kubectl 호출 자체가 실패할 수 있습니다. 처음 버전은 `set -e` 때문에 첫 실패에서 측정을 멈춰 초반 70초를 놓쳤습니다 → `set +e` + 호출마다 timeout 으로 수정.
 
 또, 차단할 AZ 에 대상 파드가 실제로 있는지 먼저 확인하세요. 첫 AZ 실험은 2a 에 api 가 하나도 없어서(Lab 06 의 축소 함정) "오류 0"이라는 가짜 결과가 나왔습니다.
+
+## 화면 (2026-12-12 재배포)
+
+읽는 법은 [docs/images/README.md](../../docs/images/README.md) 에 있습니다.
+
+![console-fis-templates](../../docs/images/console-fis-templates.png)

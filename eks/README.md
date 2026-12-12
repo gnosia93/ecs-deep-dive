@@ -63,9 +63,10 @@ tools/local-policy-test/run.sh
 # 배포는 labs/00-setup/README.md
 ```
 
-## 강의 자료
+## 강의 자료와 화면
 
 - [docs/slides/eks-deep-dive.pptx](docs/slides/eks-deep-dive.pptx) — 47장, 발표자 노트에 강의 대본을 자세히 넣었습니다. 슬라이드의 숫자는 모두 실측값([docs/measurements.md](docs/measurements.md))입니다.
+- 화면 모음: [docs/images/](docs/images/README.md) — 콘솔·터미널·앱 화면 14장과 읽는 법
 - 다시 만들기(저장소 루트에서): `python3 -m venv .venv && .venv/bin/pip install python-pptx && .venv/bin/python eks/docs/slides/build_deck.py`
 
 ## 비용과 정리

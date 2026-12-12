@@ -208,6 +208,28 @@ def section(num, title, subtitle, note):
 
 
 L, T = Inches(0.6), Inches(1.6)           # 본문 시작 좌표
+
+
+def shot(title, kicker, isms, name, caption, note, h=4.3):
+    """화면 한 장 + 아래 설명 한두 줄. 이미지는 가로세로 비율을 지키며 가운데 정렬."""
+    s = new(title, kicker, isms)
+    p = IMG / name
+    cw_in = 13.333 - 1.2
+    if p.exists():
+        from PIL import Image as _I
+        iw, ih = _I.open(p).size
+        w_in = min(cw_in, h * iw / ih)
+        h_in = w_in * ih / iw
+        x = Inches(0.6 + (cw_in - w_in) / 2)
+        pic = s.shapes.add_picture(str(p), x, Inches(1.5), width=Inches(w_in), height=Inches(h_in))
+        pic.line.color.rgb = RGBColor(0xCB, 0xD5, 0xE1)
+        y = 1.5 + h_in + 0.12
+    else:
+        image(s, name, Inches(0.6), Inches(1.5), Inches(cw_in), Inches(h))
+        y = 1.5 + h + 0.12
+    text(s, Inches(0.6), Inches(y), Inches(cw_in), Inches(7.0 - y), caption, 13, INK)
+    notes(s, note)
+    return s
 CW = W - Inches(1.2)                       # 본문 폭
 
 # ====================================================================== 1. 표지
@@ -458,6 +480,39 @@ authenticationMode=API 로 두면 aws-auth ConfigMap 은 아예 무시됩니다.
 ISMS-P 2.5.1 계정 관리 증적으로 list-access-entries 결과와 붙은 정책 목록을 그대로 냅니다.
 """)
 
+shot("콘솔: 액세스 항목은 7개 — 하나는 Auto Mode 가 만든다", "LAB 00 · 화면", ["2.5.1"],
+     "console-eks-access.png",
+     ["- 인증 모드 EKS API: aws-auth ConfigMap 을 보지 않는다 → 이 목록이 '들어올 수 있는 IAM 주체'의 전부",
+      "- 코드로 만든 6개 + AWSServiceRoleForAmazonEKS (그룹 eks:managed) 1개. 지우지 말고 'AWS 관리 항목'으로 분류해 기록"], """
+[콘솔 액세스 항목 — 2분]
+재배포 때 찍은 실제 화면입니다(계정 ID, 사용자 이름은 가렸습니다).
+맨 위 '인증 모드: EKS API' 가 authenticationMode=API 입니다. aws-auth ConfigMap 을 고쳐도 아무 효과가 없다는 뜻입니다.
+
+개수를 보세요. 우리가 CDK 로 만든 것은 관리자, 배포, 감사, break-glass, FIS, 노드 이렇게 6개인데 7개입니다.
+첫 줄의 AWSServiceRoleForAmazonEKS 는 Auto Mode 가 스스로 넣은 항목입니다. 노드, 스토리지, 로드밸런서를 관리하는 정책 10여 개가 붙어 있습니다.
+권한 검토 때 "이건 누구냐"는 질문이 반드시 나옵니다. 지우면 Auto Mode 가 멈추므로, 지우지 말고 'AWS 관리 항목'으로 분류해서 기록해 두세요.
+
+두 번째 줄 eksdd-auditor 에는 AmazonEKSViewPolicy 만 있습니다. 앞에서 말한 대로 AdminViewPolicy 는 Secret 을 읽을 수 있어서 쓰지 않았습니다.
+""")
+
+shot("IAM 읽기 권한만으로는 쿠버네티스가 안 보인다", "LAB 00 · 화면", ["2.5.6"],
+     "console-eks-compute-unauthorized.png",
+     ["- 계정 전체 ReadOnlyAccess 세션인데 노드 목록이 Unauthorized, 노드 풀은 '0개'로 보인다 (실제로는 3개가 돌고 있었다)",
+      "- IAM 권한과 쿠버네티스 권한은 따로다 → IAM 정책 검토만으로는 '클러스터 안에서 누가 무엇을 하나'를 알 수 없다"], """
+[Unauthorized 화면 — 3분. ECS 와의 차이를 한 장으로 보여 주는 슬라이드]
+이 화면은 일부러 남겼습니다. 콘솔을 연 세션은 계정의 모든 것을 읽을 수 있는 ReadOnlyAccess 세션입니다.
+그런데 컴퓨팅 탭에서 노드가 Unauthorized 로 나오고, 노드 풀은 "이 클러스터에는 노드 풀이 없습니다"라고 나옵니다. 실제로는 shop, system, general-purpose 세 개가 돌고 있었습니다.
+
+이유: 쿠버네티스 안의 것을 보려면 그 IAM 주체에 액세스 항목과 액세스 정책이 있어야 합니다. IAM 권한과 쿠버네티스 권한은 별개입니다.
+
+보안 관점에서 두 가지를 말해 줍니다.
+ 1) 좋은 점: AWS 계정을 읽을 수 있는 사람이라도 클러스터 안(Secret 등)은 따로 허락해야 볼 수 있습니다.
+ 2) 주의할 점: 반대로, IAM 정책만 검토해서는 "누가 클러스터 안에서 무엇을 할 수 있나"를 알 수 없습니다.
+    ISMS-P 2.5.6 접근권한 검토에서 IAM 과 RBAC 를 함께 뽑아야 하는 이유입니다. Lab 11 스크립트가 그 일을 합니다.
+
+또 하나: "콘솔에 노드 풀 0개"를 보고 "아무것도 없네"라고 판단하면 안 됩니다. 권한이 없어서 안 보이는 것과 진짜 없는 것을 구분하세요.
+""")
+
 s = new("배포: 실측 약 12분, 그리고 zsh 함정", "LAB 00")
 code(s, L, T, CW, Inches(2.6), """
 ADMIN_ARN=$(aws sts get-caller-identity --query Arn --output text | sed -E '...role/\\2#')
@@ -680,6 +735,32 @@ notes(s, """
 """)
 
 # ====================================================================== Lab 03
+shot("로컬 시험 결과 화면: 누가 막았는지가 다르다", "LAB 02 · 화면", ["2.8.1"],
+     "terminal-local-policy-test.png",
+     ["- 근거 열: 이미지 출처 = image-provenance · root/hostPath = PodSecurity · 배포 담당 exec = RBAC · 관리자 exec = deny-interactive-access",
+      "- 위 8줄: kind 의 실제 감사 로그로 CloudWatch 지표 필터를 미리 시험 (aws logs test-metric-filter)"], """
+[로컬 시험 화면 — 2분]
+앞 슬라이드의 결과를 실제 화면으로 보여 줍니다. 오른쪽 '근거' 열을 같이 읽어 보세요.
+같은 "거부"라도 막은 주체가 다릅니다. 이미지 출처는 VAP, root 실행은 PSA, 배포 담당의 exec 는 RBAC, 관리자의 exec 는 또 다른 VAP.
+이 열이 "어느 통제가 어떤 위협을 맡는가"를 보여 주는 대응표의 실물입니다.
+
+"is invalid" 로 끝나는 3줄은 workload-hardening 정책이 Deployment 단계에서 거부한 것입니다. PSA 는 Deployment 를 경고만 하고 통과시키기 때문에 이렇게 만들었습니다.
+""", h=4.1)
+
+shot("같은 앱, EKS 에서: 하드닝이 런타임에 보인다", "LAB 01 · 화면", ["2.10.1"],
+     "app-dashboard-eks.png",
+     ["- Launch type eks · UID 65532 non-root · Root FS 읽기 전용 · arm64 — 매니페스트가 아니라 '돌고 있는 파드'가 보여 주는 증거",
+      "- 이미지는 레지스트리@sha256 다이제스트로 실행 (계정 ID 는 가림). 화면 문구 일부는 ECS 판 그대로"], """
+[앱 화면 — 2분]
+ECS 워크샵과 같은 앱입니다. ECS 메타데이터가 없으면 쿠버네티스 Downward API 로 자기 정보를 읽습니다.
+Task ID 자리에 파드 이름, AZ 자리에 노드 이름이 나옵니다. Downward API 로는 AZ 라벨을 바로 받을 수 없어서 노드 이름을 넣었습니다.
+
+오른쪽 '런타임 보안 상태'가 중요합니다. 매니페스트에 적힌 값이 아니라 실제로 돌고 있는 프로세스가 스스로 확인한 값입니다.
+uid 65532, 루트 파일시스템 쓰기 불가. 심사에서 "설정"과 "실제 동작"을 둘 다 보여 줄 수 있습니다.
+
+화면의 'Service Connect', 'TASK METADATA V4' 같은 글자는 ECS 판 화면을 그대로 쓴 것입니다. EKS 에서 upstream 은 쿠버네티스 Service 입니다.
+""", h=4.1)
+
 section("03", "컨테이너 로그인 차단",
         "들어가는 길 13개 · RBAC + 승인 정책 두 겹 · 감사 로그 탐지 · break-glass", """
 [섹션 전환]
@@ -771,18 +852,7 @@ CONNECT 라는 동작이 낯설 수 있습니다. exec, attach, port-forward 는
 """)
 
 s = new("막았다는 증거: verify-blocked.sh (실제 EKS)", "LAB 03 · 실측", ["2.6.2"])
-code(s, L, T, CW, Inches(3.9), """
-결과     | 경로                                     | 근거
-BLOCKED  | 1. kubectl exec (관리자)                 | ValidatingAdmissionPolicy 'eksdd-deny-interactive-access'
-BLOCKED  | 2. kubectl attach (관리자)               | ValidatingAdmissionPolicy 'eksdd-deny-interactive-access'
-BLOCKED  | 3. kubectl port-forward (관리자)         | ValidatingAdmissionPolicy 'eksdd-deny-interactive-access'
-BLOCKED  | 4. kubectl debug 임시 컨테이너 (관리자)  | ValidatingAdmissionPolicy 'eksdd-deny-interactive-access'
-BLOCKED  | 5. nodes/proxy 로 kubelet 호출 (관리자)  | ValidatingAdmissionPolicy 'eksdd-deny-interactive-access'
-BLOCKED  | 6. kubectl exec (배포 담당 역할)         | cannot create resource "pods/exec"
-BLOCKED  | 7. Secret 조회 (배포 담당 역할)          | cannot list resource "secrets"
-BLOCKED  | 8–12. 토큰 · SSM · SSH · IMDS · aws-auth  | ...
-PARTIAL  | 13. API 서버 공개 주소                   | 내 IP/32 만 (워크샵 편의, 의도)
-""", 12)
+image(s, "terminal-verify-blocked.png", Inches(1.3), Inches(1.45), h=Inches(4.15))
 callout(s, L, Inches(5.7), CW, Inches(1.1), "13개 중 12 BLOCKED, 1 PARTIAL (2026-12-12)",
         ["attach 는 거부 전에 \"If you don't see a command prompt…\" 를 먼저 찍는다 — 접속된 게 아니다. -v=6 으로 보면 403"], GREEN)
 notes(s, """
@@ -837,6 +907,30 @@ AWS 에 아무것도 만들지 않고 "이 패턴이 이 로그 몇 줄에 맞�
 이 문제는 kind 시험으로는 절대 못 찾습니다. 로그 전달 지연은 실제 환경에만 있기 때문입니다.
 "탐지 규칙은 실제 환경에서 실제로 울려 봐야 한다" — GameDay 의 탐지 버전입니다.
 """)
+
+shot("거부된 시도도 감사 로그에 남는다", "LAB 03 · 화면", ["2.6.2", "2.9.4"],
+     "terminal-audit-log-query.png",
+     ["- 전부 403(거부)인데도 누가 · 언제 · 어느 파드에 · 어떤 방법(exec/attach/portforward/ephemeralcontainers/proxy)으로 시도했는지 남는다",
+      "- kubectl --as 로 흉내 낸 시도도 user.username 에는 '실제로 요청한 사람'으로 남는다 (흉내 대상은 impersonatedUser)"], """
+[감사 로그 조회 — 2분]
+verify-blocked.sh 직후 Logs Insights 로 조회한 실제 결과입니다. 계정 ID 와 사용자 이름은 가렸습니다.
+모든 줄이 403, 즉 거부입니다. 그래도 기록은 남습니다. 이게 경보의 원천이고 2.6.2·2.9.4 증적입니다.
+
+하나 더: 배포 담당 역할을 --as 로 흉내 낸 시도도 username 에는 흉내를 낸 관리자로 남습니다.
+"누가 흉내를 냈나"가 남으므로 impersonate 권한 자체도 강력한 권한으로 관리해야 합니다.
+""", h=4.3)
+
+shot("감사 경보: 시도 1~2분 안에 울린다", "LAB 03 · 화면", ["2.11.3"],
+     "console-cloudwatch-audit-alarms.png",
+     ["- 8개 중 6개 경보 상태 — 위 시도에 반응. 조건 '5 분 내 1개의 데이터 포인트' 가 실배포에서 고친 부분",
+      "- RbacChange · shop-5xx 는 이미 울렸다가 정상으로 돌아온 상태 (매니페스트 적용 때, Lab 07 불량 릴리스 때)"], """
+[경보 화면 — 2분]
+조건 열을 보세요. "5 분 내 1개의 데이터 포인트". 처음에는 1분짜리였고 한 번도 안 울렸습니다.
+감사 로그가 1~3분 늦게 오기 때문입니다. 이 한 줄이 실배포에서 고친 것입니다.
+
+RbacChange 가 '정상'인 것은 고장이 아닙니다. 매니페스트를 처음 적용할 때 사람이 RoleBinding 을 만들어서 한 번 울렸고, 10분 뒤 돌아왔습니다.
+운영에서는 이 경보가 "배포 파이프라인 외의 사람이 RBAC 를 바꿨다"를 알려 주도록, 파이프라인 역할은 필터에서 빼는 식으로 다듬습니다.
+""", h=4.6)
 
 s = new("감사 로그가 알려 준 것 두 가지 (실측)", "LAB 03 · 실측", ["2.9.4"])
 callout(s, L, T, Inches(5.9), Inches(4.4), "실배포 문제 2: 익명 요청",
@@ -980,38 +1074,33 @@ ConfigMap 을 빼먹으면? NetworkPolicy 오브젝트는 잘 만들어지고, k
 노드에서 도는 에이전트라 VPC 대역이 아닙니다. 빠뜨리면 앱이 AWS 자격 증명을 못 받아서 NoCredentialProviders 오류가 납니다.
 """)
 
-s = new("정책이 '정말' 강제되는지 시험 (실측)", "LAB 05 · 실측", ["2.6.1"])
-code(s, L, T, CW, Inches(2.6), """
-curl -s $URL/api/chain | jq '.upstream.status'                # 1) 200 — api → backend 허용
-
-kubectl -n shop patch networkpolicy backend --type json \\
-  -p '[{"op":"replace","path":"/spec/ingress/0/from/0/podSelector/matchLabels/app","value":"nobody"}]'
-curl -s -m 10 -w ' http=%{http_code}\\n' $URL/api/chain        # 2) 502 — context deadline exceeded
-
-kubectl apply -k k8s/overlays/workshop                        # 3) 되돌림 → 200
-""", 13)
-table(s, L, Inches(4.45), Inches(7), [
-    ["단계", "/api/chain"],
-    ["평소", "200, 7ms"],
-    ["backend 정책을 app: nobody 로", "502, 5초 시간 초과"],
-    ["되돌림", "200"],
-], col_w=[4, 3], size=14, row_h=0.45)
-text(s, Inches(7.9), Inches(4.45), Inches(4.8), Inches(2.2), [
-    "- exec 가 막혀 있고 curl 도 없다",
-    "  → 앱 자신의 /api/chain 으로 시험",
-    "- 증적: 정책 덤프 + 이 시험 결과(날짜) + 이벤트 로그",
-], 15)
+s = new("NetworkPolicy 는 '새 연결'만 막는다 (재배포 실측)", "LAB 05 · 실측", ["2.6.1"])
+image(s, "terminal-networkpolicy-test.png", Inches(0.6), Inches(1.45), h=Inches(3.7))
+callout(s, Inches(0.6), Inches(5.3), CW, Inches(1.45), "교훈 — 격리는 정책 변경만으로 끝나지 않는다",
+        ["정책을 바꿔도 이미 맺은 연결(keep-alive)은 20초 넘게 살아 있었다. backend 를 재시작해 새 연결을 맺자 502.",
+         "사고 대응: 정책 변경 + 파드 재시작(또는 노드 격리). 시험: '막혔는지'는 반드시 새 연결로 확인"], RED)
 notes(s, """
-[강제 시험 — 3분]
-로그인을 막아 놨기 때문에 파드 안에 들어가서 curl 을 칠 수 없습니다. distroless 라 curl 도 없습니다.
-그래서 앱이 스스로 backend 를 부르는 /api/chain 엔드포인트를 씁니다. "보안 통제 때문에 시험 방법을 바꿔야 한다"는 좋은 예입니다.
-앱에 이런 진단용 엔드포인트를 미리 만들어 두는 것이 운영에서 큰 도움이 됩니다.
+[NetworkPolicy 강제 시험 — 5분. 재배포에서 새로 찾은 것]
+로그인을 막아 놨기 때문에 파드 안에서 curl 을 칠 수 없습니다. 그래서 앱이 스스로 backend 를 부르는 /api/chain 으로 시험합니다.
 
-backend 정책을 아무도 못 들어오게 바꾸면 5초 뒤 502 가 납니다. 앱의 upstream 제한 시간이 5초이기 때문입니다.
-되돌리면 바로 200 입니다.
+순서대로 보겠습니다.
+ 1) 평소 200.
+ 2) backend 정책을 app: nobody 로 바꿔서 아무도 못 들어오게 했습니다.
+ 3) 20초 뒤에도 200 입니다. 처음 재배포 때는 60초를 기다려도 200 이었습니다.
+    정책 기능이 꺼진 줄 알고 확인해 봤는데, 컨트롤러는 켜져 있었고 PolicyEndpoint 도 올바르게 계산돼 있었습니다.
+ 4) 원인은 연결입니다. api 의 HTTP 클라이언트는 backend 와 맺은 연결을 계속 재사용합니다(keep-alive).
+    VPC CNI 의 네트워크 정책은 이미 성립된 연결은 끊지 않고, 새 연결부터 막습니다.
+    backend 를 재시작해서 연결을 새로 맺게 하자
+ 5) 바로 502, 5초 시간 초과.
+ 6) 되돌리면 200.
 
-이 결과를 날짜와 함께 남기면 ISMS-P 2.6.1 네트워크 분리 증적이 됩니다.
-정책 목록만 내는 것보다 훨씬 강한 증적입니다. "설정돼 있다"가 아니라 "동작한다"를 보여 주기 때문입니다.
+처음 실배포에서 5초 만에 막혔던 것은 마침 그때 연결이 새로 맺어졌기 때문으로 보입니다. 운이었습니다.
+
+이 결과가 왜 중요한가: 침해 사고 대응에서 "이 파드를 격리하라"는 지시를 받고 NetworkPolicy 만 바꾸면, 공격자가 이미 맺어 둔 연결(예: 외부로 나가는 리버스 셸, DB 연결)은 그대로 살아 있습니다.
+정책 변경 후 파드를 재시작하거나 노드를 격리해야 격리가 끝납니다. 사고 대응 절차서에 이 한 줄을 넣으세요.
+
+그리고 NetworkPolicy 시험 증적을 만들 때도 '새 연결'로 시험해야 합니다. 그렇지 않으면 "정책이 동작하지 않는다"는 잘못된 결론이나, 반대로 우연히 맞은 결과를 증적으로 내게 됩니다.
+ISMS-P 2.6.1 증적: 정책 덤프 + 이 시험 결과(날짜 포함) + 정책 이벤트 로그.
 """)
 
 # ====================================================================== Lab 06
@@ -1057,10 +1146,11 @@ table(s, L, T, CW, [
     ["상황", "실측 분포", "원인", "대책"],
     ["40 → 3 으로 축소", "2a:0 · 2b:1 · 2c:2", "축소할 때 어느 파드를 지울지는\n분산을 보지 않음", "축소 후 rollout restart\n또는 descheduler"],
     ["롤링 배포 중", "2a:2 · 2b:1 · 2c:0", "이전 버전 파드까지\n분산 계산에 포함", "matchLabelKeys:\n[pod-template-hash]"],
-], col_w=[2.4, 2.8, 3.8, 3], size=14, row_h=0.9)
-callout(s, L, Inches(4.6), CW, Inches(1.2), "왜 중요한가",
+    ["첫 배포 (재배포 실측)", "5개 모두 2b 노드 하나", "그 순간 Ready 노드가 있는 AZ 만 셈\n→ skew 0 으로 판단", "minDomains: 3"],
+], col_w=[2.4, 2.8, 3.8, 3], size=14, row_h=0.85)
+callout(s, L, Inches(5.0), CW, Inches(0.95), "왜 중요한가",
         ["2a 에 api 가 0개인 상태에서 Lab 09 의 2a 차단 실험 → '오류 0' = 가짜 안심"], RED)
-text(s, L, Inches(6.0), CW, Inches(0.6),
+text(s, L, Inches(6.1), CW, Inches(0.5),
      "무중단 4종 세트: preStop.sleep 15 · deregistration_delay 10 · PDB maxUnavailable 1 · topologySpread (AZ 필수)", 14, MUTED)
 notes(s, """
 [AZ 분산 함정 — 4분]
@@ -1077,6 +1167,14 @@ matchLabelKeys 에 pod-template-hash 를 넣으면 "같은 버전끼리만" 분�
 아래 4종 세트는 노드가 자주 바뀌는 EKS 에서 무중단을 위한 기본입니다.
 Auto Mode 는 노드를 정리(consolidation)하고 주기적으로 교체(이 NodePool 은 14일)하기 때문에 PDB 가 필수입니다.
 ECS 는 앞의 두 개만 신경 쓰면 됐습니다.
+
+셋째, 재배포에서 새로 본 것. 처음 배포한 api 3개와 backend 2개가 모두 2b 의 노드 하나에 놓였습니다.
+Auto Mode 가 shop 노드를 세 AZ 에 주문했는데, 2b 노드가 몇 초 먼저 Ready 가 됐습니다.
+스케줄러는 분산을 "지금 노드가 있는 AZ" 만으로 계산합니다. AZ 가 하나뿐이니 전부 거기 놓아도 차이가 0, 규칙 위반이 아닙니다.
+DoNotSchedule 로 '필수'를 걸어도 막지 못합니다.
+minDomains: 3 을 넣으면 AZ 가 3개 미만으로 보일 때 없는 AZ 를 '0개'로 세서, 각 AZ 에 하나씩만 놓고 나머지는 기다립니다.
+넣고 다시 배포하자 2a, 2b, 2c 에 하나씩 놓였습니다. 매니페스트에 반영했습니다.
+노드를 미리 만들어 두지 않는 Auto Mode·Karpenter 환경에서는 거의 필수 설정입니다.
 """)
 
 # ====================================================================== Lab 07
@@ -1119,6 +1217,15 @@ ECS 는 같은 상황에서 경보가 롤백을 걸었습니다.
 
 ISMS-P 2.8.6 변경 관리 관점: "배포 전에 검증하고, 실패하면 되돌린다"를 플랫폼이 해 주느냐, 내가 조립하느냐의 차이입니다.
 """)
+
+shot("재배포에서 다시 재 보니: 9초 '성공', 32% 오류", "LAB 07 · 화면", ["2.8.6"],
+     "terminal-bad-release-rolling.png",
+     ["- 같은 실험을 다시 해도 결과가 같다: rollout status 9초 만에 성공 → 200개 중 63개 오류",
+      "- undo 직후에도 64개 — 되돌리는 동안 불량 파드가 계속 응답. 30초 뒤에야 0"], """
+[재현 — 1분]
+재배포 때 같은 실험을 다시 해서 화면으로 남겼습니다. 숫자가 거의 같습니다. 우연이 아니라 롤링 배포의 구조적인 한계라는 뜻입니다.
+undo 직후 오류가 64개로 처음 실배포(9개)보다 많았던 것은, 되돌리는 롤링도 한 파드씩 바꾸기 때문입니다. 되돌리기에도 시간이 걸립니다.
+""", h=4.4)
 
 s = new("우회: Argo Rollouts 로 조립하기", "LAB 07", ["2.8.6"])
 table(s, L, T, Inches(6.6), [
@@ -1354,6 +1461,16 @@ exec, attach, port-forward, debug, nodes/proxy 를 주는 역할과 그 역할�
 그런데 처음부터 이랬던 것은 아닙니다. 처음에는 ⚠️ 가 6개였습니다. 다음 슬라이드.
 """)
 
+shot("증적 판정 화면: 재배포에서도 16 적합 · 2 주의", "LAB 11 · 화면", ["2.5.6", "2.6.2", "2.11.5"],
+     "terminal-evidence-summary.png",
+     ["- 주의 2개 = 워크샵 편의로 연 API 서버 공개 주소(2.6.2)와, 그 때문에 일부러 부적합이 뜨는 Config 규칙(2.10.1)",
+      "- 2.6.2 '10 / 0 / 0' = 지난 30일 컨테이너 접속 시도 10건, 성공 0건, break-glass 외 성공 0건"], """
+[판정 화면 — 2분]
+재배포에서 다시 돌린 결과입니다. 처음 실배포와 같은 16 적합, 2 주의. 스크립트가 재현 가능하다는 것도 증적의 품질입니다.
+2.6.2 줄의 10 / 0 / 0 이 특히 좋은 증적입니다. 시도는 있었지만(우리가 verify-blocked 로 시도한 것) 성공은 0.
+2.11.5 의 '8 / 2' 는 경보 8개 중 판정 시점에 2개가 ALARM 이라는 뜻입니다. 경보는 몇 분 지나면 OK 로 돌아갑니다.
+""", h=4.5)
+
 s = new("처음엔 '주의' 6개: 전부 '판정 범위' 문제였다 (실측)", "LAB 11 · 실측", ["2.5.6", "2.11.2"])
 table(s, L, T, CW, [
     ["처음 결과", "원인", "교훈"],
@@ -1464,9 +1581,11 @@ table(s, L, T, CW, [
     ["6", "배포 중 AZ 쏠림", "이전 버전 파드 포함 계산", "matchLabelKeys"],
     ["—", "CDK 옵션이 안 먹음", "zsh 는 $VAR 를 나누지 않음", "옵션마다 따옴표"],
     ["—", "측정 스크립트 중단", "장애 중 kubectl 실패 + set -e", "set +e, timeout"],
-], col_w=[0.6, 3.4, 5, 3], size=14, row_h=0.5)
+    ["7", "첫 배포 파드가 한 AZ 에 (재배포)", "Ready 노드가 있는 AZ 만 셈", "minDomains: 3"],
+    ["8", "정책을 바꿔도 계속 통함 (재배포)", "기존 연결(keep-alive) 유지", "새 연결로 시험·재시작"],
+], col_w=[0.6, 3.6, 4.8, 3], size=13, row_h=0.44)
 text(s, L, Inches(6.25), CW, Inches(0.5),
-     "로컬 시험(kind 22/22, 지표 필터 8/8)을 다 통과한 뒤에도 실제 EKS 에서 6건이 나왔다", 15, RED, True)
+     "로컬 시험을 다 통과한 뒤에도 첫 실배포에서 6건, 재배포에서 2건이 더 나왔다", 15, RED, True)
 notes(s, """
 [고친 것 — 3분]
 이 표가 오늘 과정에서 가장 솔직한 슬라이드입니다.
@@ -1513,11 +1632,11 @@ text(s, L, T, Inches(6), Inches(4.8), [
     "- 5. 관리자의 exec 를 막는 장치가 있나",
 ], 17)
 text(s, Inches(6.9), T, Inches(5.8), Inches(4.8), [
-    "- 6. NetworkPolicy 가 '정말' 막는지 시험해 봤나",
+    "- 6. NetworkPolicy 를 '새 연결'로 시험해 봤나",
     "- 7. 감사 로그 경보가 실제로 울려 본 적 있나",
     "- 8. 로그 그룹이 KMS · 보관 기간과 함께 먼저 만들어졌나",
     "- 9. mutating 웹훅이 내 파드를 바꾸고 있지 않나",
-    "- 10. 축소 후에도 AZ 마다 파드가 있나",
+    "- 10. 첫 배포·축소 후에도 AZ 마다 파드가 있나",
 ], 17)
 callout(s, L, Inches(5.0), CW, Inches(1.3), "정리 (중요)",
         ["kubectl delete -k (Ingress → ALB 먼저) → cdk destroy (스택 4개) → eks/docs/cleanup.md. KMS 키는 7일 대기 후 삭제"], RED)

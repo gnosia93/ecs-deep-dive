@@ -46,3 +46,9 @@ API 서버 공개 주소 · 인증 방식 API 전용 · exec 류 권한을 받�
 | exec 류 권한 5건 | 4건은 kube-system 컨트롤러, 1건은 **CloudWatch 에이전트 애드온의 `nodes/proxy`** | 관리형 애드온도 위험한 권한을 가진다 → 예외 대장에 사유와 함께 |
 | 승인 안 된 이미지 1개 | 파드 `status.image` 가 `sha256:…` 만 남는 경우 | 실제로 받은 이미지는 `imageID` |
 | 스캔 결과 없음 4개 | AWS 관리형 애드온 이미지(다른 계정 ECR) | 내 계정 이미지만 판정, 애드온은 AWS 책임 영역으로 기록 |
+
+## 화면 (2026-12-12 재배포)
+
+읽는 법은 [docs/images/README.md](../../docs/images/README.md) 에 있습니다.
+
+![terminal-evidence-summary](../../docs/images/terminal-evidence-summary.png)

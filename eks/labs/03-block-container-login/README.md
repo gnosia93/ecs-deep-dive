@@ -111,3 +111,11 @@ fields @timestamp, user.username, objectRef.namespace, objectRef.name, objectRef
 4. 작업 후 세션 만료. 사후 검토: Logs Insights 결과 + CloudTrail AssumeRole + 티켓을 묶어 보관(ISMS-P 2.5.6, 2.9.4).
 
 > distroless 이미지에는 셸이 없어서 break-glass 로도 `exec -- sh` 는 안 됩니다. 디버깅이 필요하면 break-glass 그룹에 **임시로** `pods/ephemeralcontainers` 를 주고 승인된 디버그 이미지를 쓰는 절차를 따로 만드세요(정책은 이미 break-glass 그룹을 허용).
+
+## 화면 (2026-12-12 재배포)
+
+읽는 법은 [docs/images/README.md](../../docs/images/README.md) 에 있습니다.
+
+![terminal-verify-blocked](../../docs/images/terminal-verify-blocked.png)
+![terminal-audit-log-query](../../docs/images/terminal-audit-log-query.png)
+![console-cloudwatch-audit-alarms](../../docs/images/console-cloudwatch-audit-alarms.png)
