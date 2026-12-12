@@ -1,6 +1,6 @@
 
 
-# Hardened Amazon ECS & EKS Deep Dive Workshops
+# Hardened Amazon ECS & EKS
 
 #### Zero-Trust Architecture · RCE Defense · ISMS-P Compliance (Lab 00–11, Level 300–400)
 
