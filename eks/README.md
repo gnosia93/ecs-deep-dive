@@ -63,6 +63,11 @@ tools/local-policy-test/run.sh
 # 배포는 labs/00-setup/README.md
 ```
 
+## 강의 자료
+
+- [docs/slides/eks-deep-dive.pptx](docs/slides/eks-deep-dive.pptx) — 47장, 발표자 노트에 강의 대본을 자세히 넣었습니다. 슬라이드의 숫자는 모두 실측값([docs/measurements.md](docs/measurements.md))입니다.
+- 다시 만들기(저장소 루트에서): `python3 -m venv .venv && .venv/bin/pip install python-pptx && .venv/bin/python eks/docs/slides/build_deck.py`
+
 ## 비용과 정리
 
 - EKS 클러스터 시간당 요금 + Auto Mode 노드(EC2 요금 + Auto Mode 관리 요금) + 인터페이스 엔드포인트 11개 × 3AZ + ALB. NAT 는 없습니다.
