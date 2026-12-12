@@ -55,7 +55,7 @@
 ## 빠른 시작
 
 ```bash
-git clone https://github.com/gnosia93/ecs-deep-dive.git && cd ecs-deep-dive/eks
+git clone https://github.com/gnosia93/zero-trust-containers.git && cd zero-trust-containers/eks
 export WORKSHOP_REGION=ap-northeast-2
 source scripts/env.sh
 # 먼저 로컬에서 정책 시험 (AWS 비용 0, Docker + kind 필요)

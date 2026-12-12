@@ -211,7 +211,7 @@ text(s, Inches(0.8), Inches(1.6), Inches(11), Inches(1.2), "Amazon ECS Deep Dive
 text(s, Inches(0.8), Inches(2.8), Inches(11.5), Inches(1.0),
      "보안 · 대규모 트래픽 · 최신 기능 · 이미지 아키텍처 · 컨테이너 로그인 차단 · ISMS-P", 22, RGBColor(0xCB, 0xD5, 0xE1))
 text(s, Inches(0.8), Inches(4.2), Inches(11), Inches(1.0),
-     ["Level 300–400 · Hands-on Workshop (CDK v2 / TypeScript)", "github.com/gnosia93/ecs-deep-dive"], 16, ORANGE)
+     ["Level 300–400 · Hands-on Workshop (CDK v2 / TypeScript)", "github.com/gnosia93/zero-trust-containers"], 16, ORANGE)
 notes(s, """
 [인사·도입 — 2분]
 오늘 워크샵은 "ECS 로 서비스를 띄우는 방법"이 아니라, 이미 ECS 를 운영하고 있거나 운영할 분들이
@@ -1323,7 +1323,7 @@ notes(s, """
 s = prs.slides.add_slide(BLANK)
 rect(s, 0, 0, W, H, NAVY)
 text(s, Inches(0.8), Inches(2.6), Inches(11), Inches(1.2), "Q & A", 60, WHITE, True)
-text(s, Inches(0.8), Inches(3.9), Inches(11), Inches(1), "github.com/gnosia93/ecs-deep-dive", 20, ORANGE)
+text(s, Inches(0.8), Inches(3.9), Inches(11), Inches(1), "github.com/gnosia93/zero-trust-containers", 20, ORANGE)
 notes(s, """
 [Q&A]
 자주 나오는 질문과 짧은 답:

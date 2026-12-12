@@ -61,7 +61,7 @@ CDK 스택 구성 (`cdk/`)
 
 ```bash
 # 0) 필요 도구: AWS CLI v2, Node.js 20+, Docker(buildx), Python 3.9+, (선택) k6
-git clone https://github.com/gnosia93/ecs-deep-dive.git && cd ecs-deep-dive/ecs
+git clone https://github.com/gnosia93/zero-trust-containers.git && cd zero-trust-containers/ecs
 export WORKSHOP_REGION=ap-northeast-2          # 셸의 AWS_REGION 과 무관하게 워크샵 리전 고정
 source scripts/env.sh
 

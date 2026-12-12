@@ -240,7 +240,7 @@ text(s, Inches(0.8), Inches(1.6), Inches(11), Inches(1.2), "Amazon EKS Deep Dive
 text(s, Inches(0.8), Inches(2.8), Inches(11.5), Inches(1.0),
      "Auto Mode · 승인 정책 · 컨테이너 로그인 차단 · 감사 로그 탐지 · ISMS-P", 22, RGBColor(0xCB, 0xD5, 0xE1))
 text(s, Inches(0.8), Inches(4.2), Inches(11), Inches(1.0),
-     ["Level 300–400 · Hands-on Workshop (CDK v2 + kustomize)", "github.com/gnosia93/ecs-deep-dive  →  eks/"], 16, ORANGE)
+     ["Level 300–400 · Hands-on Workshop (CDK v2 + kustomize)", "github.com/gnosia93/zero-trust-containers  →  eks/"], 16, ORANGE)
 notes(s, """
 [인사·도입 — 2분]
 이 과정은 ECS Deep Dive 와 짝을 이루는 EKS 판입니다. 같은 앱을, 같은 보안 수준으로, 이번에는 EKS 에 올립니다.
@@ -1662,7 +1662,7 @@ notes(s, """
 s = prs.slides.add_slide(BLANK)
 rect(s, 0, 0, W, H, NAVY)
 text(s, Inches(0.8), Inches(2.6), Inches(11), Inches(1.2), "Q & A", 60, WHITE, True)
-text(s, Inches(0.8), Inches(3.9), Inches(11), Inches(1), "github.com/gnosia93/ecs-deep-dive  →  eks/ · isms-p/", 20, ORANGE)
+text(s, Inches(0.8), Inches(3.9), Inches(11), Inches(1), "github.com/gnosia93/zero-trust-containers  →  eks/ · isms-p/", 20, ORANGE)
 notes(s, """
 [Q&A]
 자주 나오는 질문과 짧은 답:
